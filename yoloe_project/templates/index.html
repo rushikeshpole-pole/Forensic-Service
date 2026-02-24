@@ -1,0 +1,3993 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>YOLOE Detection Dashboard</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            min-height: 100vh;
+            color: #fff;
+        }
+        
+        .container { max-width: 1600px; margin: 0 auto; padding: 20px; }
+        
+        header {
+            text-align: center;
+            padding: 20px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            margin-bottom: 20px;
+        }
+        
+        header h1 {
+            font-size: 2rem;
+            background: linear-gradient(90deg, #00d4ff, #7c3aed);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        
+        .main-content {
+            display: grid;
+            grid-template-columns: 350px 1fr 300px;
+            gap: 20px;
+        }
+
+        .page-tabs {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        .page-tab {
+            padding: 10px 18px;
+            border: none;
+            border-radius: 8px;
+            background: rgba(255,255,255,0.1);
+            color: #fff;
+            cursor: pointer;
+            font-size: 0.9rem;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+
+        .page-tab.active {
+            background: linear-gradient(135deg, #7c3aed, #00d4ff);
+        }
+
+        .search-content {
+            display: grid;
+            grid-template-columns: 350px 1fr;
+            gap: 20px;
+        }
+
+        .search-sidebar {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .results-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+            gap: 12px;
+        }
+
+        .result-card {
+            background: rgba(255,255,255,0.05);
+            border-radius: 8px;
+            padding: 8px;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .result-card img {
+            width: 100%;
+            height: 120px;
+            object-fit: cover;
+            border-radius: 6px;
+        }
+
+        .result-card .meta {
+            font-size: 0.75rem;
+            color: #aaa;
+            margin-top: 6px;
+        }
+
+        .frames-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+            gap: 12px;
+            margin-top: 15px;
+        }
+
+        .class-groups {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            margin-top: 15px;
+        }
+
+        .class-group {
+            background: rgba(255,255,255,0.05);
+            border-radius: 8px;
+            padding: 10px;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .class-group h4 {
+            font-size: 0.85rem;
+            color: #00d4ff;
+            margin-bottom: 8px;
+        }
+
+        .class-group .group-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+            gap: 8px;
+        }
+
+        .class-group .group-grid img {
+            width: 100%;
+            height: 90px;
+            object-fit: cover;
+            border-radius: 6px;
+        }
+
+        .class-panel {
+            margin-top: 12px;
+            display: none;
+        }
+
+        .class-list {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+            gap: 8px;
+            margin-bottom: 12px;
+            max-height: 240px;
+            overflow: auto;
+        }
+
+        .class-thumbs {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+            gap: 8px;
+        }
+
+        .class-thumbs img {
+            width: 100%;
+            height: 90px;
+            object-fit: cover;
+            border-radius: 6px;
+        }
+
+        .class-search {
+            width: 100%;
+            padding: 8px 10px;
+            border-radius: 8px;
+            background: rgba(255,255,255,0.05);
+            color: #fff;
+            border: 1px solid rgba(255,255,255,0.2);
+            margin-bottom: 10px;
+            font-size: 0.85rem;
+        }
+
+        .class-section {
+            margin-top: 12px;
+            padding-top: 8px;
+            border-top: 1px solid rgba(255,255,255,0.08);
+        }
+
+        .class-section h4 {
+            font-size: 0.85rem;
+            color: #00d4ff;
+            margin-bottom: 6px;
+        }
+
+        .stats-buttons {
+            display: grid;
+            gap: 10px;
+        }
+
+        .stats-button {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 12px;
+            border-radius: 8px;
+            border: 1px solid rgba(255,255,255,0.1);
+            background: rgba(255,255,255,0.05);
+            color: #fff;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .stats-button:hover {
+            background: rgba(255,255,255,0.12);
+        }
+
+        .stats-button .label {
+            color: #aaa;
+            font-size: 0.8rem;
+        }
+
+        .stats-button .value {
+            font-weight: 600;
+            color: #00d4ff;
+        }
+
+        .modal {
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.7);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            z-index: 999;
+        }
+
+        .modal.active { display: flex; }
+
+        .modal-content {
+            background: rgba(20,20,30,0.95);
+            border-radius: 12px;
+            padding: 15px;
+            max-width: 1000px;
+            width: 100%;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .modal-images {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        .modal-images img {
+            width: 100%;
+            border-radius: 8px;
+            max-height: 420px;
+            object-fit: contain;
+            background: rgba(0,0,0,0.2);
+        }
+
+        .modal-actions {
+            display: flex;
+            justify-content: flex-end;
+            margin-top: 10px;
+        }
+
+        .modal-actions button {
+            padding: 8px 14px;
+            border-radius: 8px;
+            border: none;
+            background: #7c3aed;
+            color: #fff;
+            cursor: pointer;
+        }
+
+        .frame-card {
+            background: rgba(255,255,255,0.05);
+            border-radius: 8px;
+            padding: 8px;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .frame-card img {
+            width: 100%;
+            height: 120px;
+            object-fit: cover;
+            border-radius: 6px;
+        }
+
+        .frame-card .meta {
+            font-size: 0.75rem;
+            color: #aaa;
+            margin-top: 6px;
+        }
+        
+        .panel {
+            background: rgba(255,255,255,0.05);
+            border-radius: 12px;
+            padding: 20px;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        
+        .panel h3 {
+            font-size: 1rem;
+            margin-bottom: 15px;
+            color: #00d4ff;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            padding-bottom: 10px;
+        }
+        
+        .method-tabs {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 20px;
+        }
+        
+        .method-tab {
+            flex: 1;
+            padding: 10px 5px;
+            border: none;
+            border-radius: 8px;
+            background: rgba(255,255,255,0.1);
+            color: #fff;
+            cursor: pointer;
+            font-size: 0.8rem;
+            font-weight: 500;
+            transition: all 0.3s;
+        }
+        
+        .method-tab:hover { background: rgba(255,255,255,0.15); }
+        .method-tab.active { background: linear-gradient(135deg, #7c3aed, #00d4ff); }
+        
+        .form-group { margin-bottom: 15px; }
+        .form-group label {
+            display: block;
+            margin-bottom: 6px;
+            font-weight: 500;
+            color: #aaa;
+            font-size: 0.85rem;
+        }
+        
+        .form-group input[type="text"] {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid rgba(255,255,255,0.2);
+            border-radius: 8px;
+            background: rgba(255,255,255,0.05);
+            color: #fff;
+            font-size: 0.9rem;
+        }
+        
+        .form-group input[type="text"]:focus {
+            outline: none;
+            border-color: #7c3aed;
+        }
+        
+        .file-upload {
+            border: 2px dashed rgba(255,255,255,0.3);
+            border-radius: 10px;
+            padding: 20px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            position: relative;
+        }
+        
+        .file-upload:hover {
+            border-color: #7c3aed;
+            background: rgba(124, 58, 237, 0.1);
+        }
+        
+        .file-upload input {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            top: 0;
+            left: 0;
+            opacity: 0;
+            cursor: pointer;
+        }
+        
+        .file-upload .icon { font-size: 1.5rem; margin-bottom: 8px; }
+        .file-upload .text { color: #888; font-size: 0.8rem; }
+        .file-upload .filename { color: #00d4ff; font-weight: 500; margin-top: 8px; font-size: 0.85rem; }
+        
+        .preview-image {
+            max-width: 100%;
+            max-height: 100px;
+            border-radius: 6px;
+            margin-top: 8px;
+        }
+        
+        .btn-detect {
+            width: 100%;
+            padding: 12px;
+            border: none;
+            border-radius: 10px;
+            background: linear-gradient(135deg, #7c3aed, #00d4ff);
+            color: #fff;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-top: 10px;
+        }
+        
+        .btn-detect:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(124, 58, 237, 0.3);
+        }
+        
+        .btn-detect:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        .results-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+        
+        .detection-count {
+            background: linear-gradient(135deg, #7c3aed, #00d4ff);
+            padding: 6px 15px;
+            border-radius: 15px;
+            font-weight: 600;
+            font-size: 0.9rem;
+        }
+        
+        .result-image-container {
+            background: rgba(0,0,0,0.3);
+            border-radius: 10px;
+            padding: 15px;
+            text-align: center;
+            min-height: 300px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .result-image {
+            max-width: 100%;
+            max-height: 400px;
+            border-radius: 6px;
+        }
+        
+        .placeholder { color: #666; font-size: 1rem; }
+        
+        .detections-list {
+            margin-top: 15px;
+            max-height: 150px;
+            overflow-y: auto;
+        }
+        
+        .detection-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 12px;
+            background: rgba(255,255,255,0.05);
+            border-radius: 6px;
+            margin-bottom: 6px;
+            font-size: 0.85rem;
+        }
+        
+        .detection-item .class-name { font-weight: 600; color: #00d4ff; }
+        .detection-item .confidence {
+            background: rgba(0, 212, 255, 0.2);
+            padding: 3px 10px;
+            border-radius: 12px;
+            font-size: 0.8rem;
+        }
+        
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 30px;
+        }
+        
+        .loading.active { display: block; }
+        
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 3px solid rgba(255,255,255,0.1);
+            border-top-color: #7c3aed;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 15px;
+        }
+        
+        @keyframes spin { to { transform: rotate(360deg); } }
+        
+        .help-text {
+            background: rgba(0, 212, 255, 0.1);
+            border: 1px solid rgba(0, 212, 255, 0.3);
+            border-radius: 8px;
+            padding: 12px;
+            margin-bottom: 15px;
+            font-size: 0.8rem;
+            color: #aaa;
+        }
+        
+        .help-text strong { color: #00d4ff; }
+        
+        /* Metrics Panel */
+        .metrics-section { margin-bottom: 15px; }
+        .metrics-section h4 {
+            font-size: 0.85rem;
+            color: #7c3aed;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        
+        .metric-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 6px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+            font-size: 0.8rem;
+        }
+        
+        .metric-row .label { color: #888; }
+        .metric-row .value { color: #fff; font-weight: 500; }
+        .metric-row .value.highlight { color: #00d4ff; }
+        .metric-row .value.warning { color: #ffc107; }
+        .metric-row .value.success { color: #28a745; }
+        
+        .model-badge {
+            background: linear-gradient(135deg, #7c3aed, #00d4ff);
+            padding: 8px 12px;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            margin-bottom: 10px;
+            text-align: center;
+        }
+        
+        .time-breakdown {
+            background: rgba(0,0,0,0.2);
+            border-radius: 8px;
+            padding: 10px;
+            margin-top: 10px;
+        }
+        
+        .time-bar {
+            height: 8px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 4px;
+            margin-top: 8px;
+            overflow: hidden;
+            display: flex;
+        }
+        
+        .time-bar-segment {
+            height: 100%;
+            transition: width 0.3s;
+        }
+        
+        .time-bar-segment.upload { background: #ffc107; }
+        .time-bar-segment.inference { background: #7c3aed; }
+        .time-bar-segment.save { background: #00d4ff; }
+        
+        .legend {
+            display: flex;
+            gap: 15px;
+            margin-top: 8px;
+            font-size: 0.75rem;
+        }
+        
+        .legend-item { display: flex; align-items: center; gap: 4px; }
+        .legend-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+        }
+        
+        @media (max-width: 1200px) {
+            .main-content { grid-template-columns: 1fr; }
+            .search-content { grid-template-columns: 1fr; }
+        }
+
+        /* Zone Drawing Styles */
+        .zone-canvas-container {
+            position: relative;
+            max-width: 100%;
+            background: rgba(0,0,0,0.3);
+            border-radius: 8px;
+            padding: 10px;
+        }
+
+        .zone-canvas {
+            border: 2px solid rgba(124, 58, 237, 0.5);
+            border-radius: 6px;
+            cursor: crosshair;
+            background: rgba(0,0,0,0.2);
+            display: block;
+            max-width: 100%;
+        }
+
+        /* Source Badge Styles */
+        .source-badge {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 10px;
+            font-size: 0.65rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        .source-badge.live { background: rgba(239, 68, 68, 0.25); color: #ef4444; }
+        .source-badge.video { background: rgba(168, 85, 247, 0.25); color: #a855f7; }
+        .source-badge.image { background: rgba(0, 212, 255, 0.25); color: #00d4ff; }
+
+        /* Live Stream Event Styles */
+        .event-card {
+            background: rgba(255,255,255,0.05);
+            padding: 12px;
+            margin-bottom: 12px;
+            border-radius: 6px;
+            border-left: 3px solid #f59e0b;
+            animation: slideIn 0.3s ease-out;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateX(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        .event-card .event-time {
+            font-size: 0.75rem;
+            color: #00d4ff;
+            margin-bottom: 6px;
+        }
+
+        .event-card .event-rules {
+            font-size: 0.85rem;
+            color: #fbbf24;
+        }
+
+        .event-card .event-detections {
+            font-size: 0.75rem;
+            color: #aaa;
+            margin-top: 6px;
+        }
+
+        #live-event-count {
+            display: inline-block;
+            background: rgba(245, 158, 11, 0.2);
+            color: #fbbf24;
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+
+        .live-status {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 12px;
+            border-radius: 12px;
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+
+        .live-status.active {
+            background: rgba(16, 185, 129, 0.2);
+            color: #10b981;
+        }
+
+        .live-status.inactive {
+            background: rgba(239, 68, 68, 0.2);
+            color: #ef4444;
+        }
+
+        .live-status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: currentColor;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        /* Tracking Visualization Styles */
+        .track-path {
+            stroke: #00d4ff;
+            stroke-width: 2;
+            fill: none;
+        }
+
+        .track-marker {
+            fill: #00d4ff;
+        }
+
+        .track-marker.start {
+            fill: #10b981;
+        }
+
+        .track-marker.end {
+            fill: #ef4444;
+        }
+
+        .track-info {
+            background: rgba(0, 212, 255, 0.1);
+            border: 1px solid rgba(0, 212, 255, 0.3);
+            padding: 8px;
+            border-radius: 6px;
+            margin-top: 8px;
+            font-size: 0.85rem;
+        }
+
+        .track-id-badge {
+            display: inline-block;
+            background: rgba(0, 212, 255, 0.2);
+            color: #00d4ff;
+            padding: 2px 8px;
+            border-radius: 10px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            margin-left: 6px;
+        }
+
+        /* Rules Builder Modal */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.8);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+        }
+
+        .modal-overlay.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+            border-radius: 12px;
+            padding: 24px;
+            max-width: 600px;
+            width: 90%;
+            max-height: 80vh;
+            overflow-y: auto;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .modal-header h3 {
+            margin: 0;
+            font-size: 1.25rem;
+        }
+
+        .modal-close {
+            background: none;
+            border: none;
+            color: #fff;
+            font-size: 1.5rem;
+            cursor: pointer;
+            padding: 0;
+            width: 30px;
+            height: 30px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .rule-field {
+            margin-bottom: 16px;
+        }
+
+        .rule-field label {
+            display: block;
+            margin-bottom: 6px;
+            font-weight: 600;
+            font-size: 0.9rem;
+        }
+
+        .rule-field input,
+        .rule-field select,
+        .rule-field textarea {
+            width: 100%;
+            padding: 10px;
+            background: rgba(255,255,255,0.1);
+            border: 1px solid rgba(255,255,255,0.2);
+            border-radius: 6px;
+            color: #fff;
+            font-family: inherit;
+        }
+
+        .rule-list-item {
+            background: rgba(255,255,255,0.05);
+            padding: 12px;
+            border-radius: 6px;
+            margin-bottom: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .rule-list-item .rule-type {
+            font-weight: 600;
+            color: #7c3aed;
+        }
+
+        .rule-list-item .rule-message {
+            font-size: 0.85rem;
+            color: #aaa;
+            margin-top: 4px;
+        }
+
+        .btn-small {
+            padding: 6px 12px;
+            font-size: 0.85rem;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .btn-small.btn-delete {
+            background: rgba(239, 68, 68, 0.2);
+            color: #ef4444;
+        }
+
+        .btn-small.btn-delete:hover {
+            background: rgba(239, 68, 68, 0.3);
+        }
+
+        /* Advanced Filter Styles */
+        .filter-section {
+            margin-bottom: 16px;
+            padding-bottom: 16px;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .filter-section:last-child {
+            border-bottom: none;
+        }
+
+        .filter-section h4 {
+            font-size: 0.9rem;
+            margin-bottom: 10px;
+            color: #00d4ff;
+        }
+
+        .filter-row {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 8px;
+        }
+
+        .filter-row input {
+            flex: 1;
+        }
+        /* ── Georeferencing / Map styles ── */
+        .geo-panel { margin-top:12px; padding:12px; background:rgba(16,185,129,0.08); border:1px solid rgba(16,185,129,0.3); border-radius:8px; }
+        .geo-panel h4 { margin:0 0 10px 0; color:#10b981; font-size:0.9rem; cursor:pointer; user-select:none; }
+        .geo-grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+        .geo-grid label { font-size:0.75rem; color:#aaa; margin-bottom:2px; display:block; }
+        .geo-grid input, .geo-grid select { width:100%; padding:7px 8px; border-radius:6px; background:rgba(255,255,255,0.06); color:#fff; border:1px solid rgba(255,255,255,0.15); font-size:0.85rem; }
+        .geo-grid input:disabled, .geo-grid select:disabled { opacity:0.4; cursor:not-allowed; }
+        .geo-grid .full-width { grid-column: 1 / -1; }
+        #geo-map { height:300px; border-radius:8px; margin-top:12px; display:none; z-index:1; }
+        .geo-click-hint { position:absolute; bottom:8px; left:50%; transform:translateX(-50%); background:rgba(0,0,0,0.75); color:#10b981; padding:4px 12px; border-radius:12px; font-size:0.75rem; pointer-events:none; z-index:10; }
+        .geo-clickable { cursor:crosshair !important; position:relative; }
+    </style>
+    <!-- Leaflet.js for map display -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>YOLOE Detection Dashboard</h1>
+            <div class="page-tabs">
+                <button class="page-tab active" data-page="detection">Detection</button>
+                <button class="page-tab" data-page="search">Search & Index</button>
+                <button class="page-tab" data-page="live">Live Stream</button>
+                <button class="page-tab" data-page="tracking">Tracking</button>
+                <button class="page-tab" data-page="settings">Settings</button>
+                <button class="page-tab" data-page="visual_search">Visual Search</button>
+                <a href="/benchmark" class="page-tab" style="text-decoration:none;color:inherit;">Benchmark</a>
+                <a href="/reid" class="page-tab" style="text-decoration:none;color:inherit;">ReID Lab</a>
+            </div>
+        </header>
+
+        <div id="detection-page" class="main-content">
+            <!-- Left Panel - Controls -->
+            <div class="panel">
+                <h3>Detection Settings</h3>
+
+                <div class="form-group">
+                    <label>Detection Model</label>
+                    <select id="det-model-select" onchange="onDetModelChange()" style="width:100%; padding:10px; border-radius:8px; background:rgba(255,255,255,0.05); color:#fff; border:1px solid rgba(255,255,255,0.2);">
+                        <option value="yoloe_tv">YOLOE (Text/Visual)</option>
+                    </select>
+                    <div id="det-model-info" class="help-text" style="margin-top:6px; font-size:0.82rem; color:#999;"></div>
+                </div>
+
+                <div id="method-tabs-wrapper">
+                <div class="method-tabs">
+                    <button class="method-tab active" data-method="text">Text</button>
+                    <button class="method-tab" data-method="visual">Visual</button>
+                    <button class="method-tab" data-method="prompt_free">Auto</button>
+                </div>
+                </div>
+                
+                <!-- Text Prompt Options -->
+                <div id="text-options" class="method-options">
+                    <div class="help-text">
+                        <strong>Text Prompt:</strong> Enter class names to detect.
+                    </div>
+                    <div class="form-group">
+                        <label>Classes (comma-separated)</label>
+                        <input type="text" id="classes" placeholder="person, car, dog" value="person, bus, car">
+                    </div>
+                </div>
+                
+                <!-- Visual Prompt Options -->
+                <div id="visual-options" class="method-options" style="display:none;">
+                    <div class="help-text">
+                        <strong>Visual Prompt:</strong> Upload a cropped example image.
+                    </div>
+                    <div class="form-group">
+                        <label>Reference Image (Cropped)</label>
+                        <div class="file-upload" id="ref-upload">
+                            <div class="icon">🖼️</div>
+                            <div class="text">Upload cropped example</div>
+                            <div class="filename" id="ref-filename"></div>
+                            <img class="preview-image" id="ref-preview" style="display:none;">
+                            <input type="file" id="reference_image" accept="image/*">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>Class Name</label>
+                        <input type="text" id="class_name" placeholder="e.g., person" value="object">
+                    </div>
+                </div>
+                
+                <!-- Prompt-Free Options -->
+                <div id="prompt_free-options" class="method-options" style="display:none;">
+                    <div class="help-text">
+                        <strong>Prompt-Free:</strong> Auto-detect from 4,585 classes!
+                    </div>
+                </div>
+
+                <!-- Non-YOLOE text-prompted model options -->
+                <div id="ext-text-options" style="display:none;">
+                    <div class="help-text">
+                        <strong id="ext-model-label">Text-Prompted:</strong> Enter class names to detect.
+                    </div>
+                    <div class="form-group">
+                        <label>Classes (comma-separated)</label>
+                        <input type="text" id="ext-classes" placeholder="person, car, dog" value="person, car, truck, bus, dog, cat, bird, chair, table, bottle, cup, backpack, traffic light, stop sign">
+                    </div>
+                </div>
+
+                <!-- Non-YOLOE prompt-free model options -->
+                <div id="ext-pf-options" style="display:none;">
+                    <div class="help-text">
+                        <strong>Prompt-Free:</strong> This model detects objects without any text prompt.
+                    </div>
+                </div>
+
+                <!-- Target Image -->
+                <div class="form-group">
+                    <label>Target Image</label>
+                    <div class="file-upload" id="target-upload">
+                        <div class="icon">📷</div>
+                        <div class="text">Upload image to analyze</div>
+                        <div class="filename" id="target-filename"></div>
+                        <img class="preview-image" id="target-preview" style="display:none;">
+                        <input type="file" id="target_image" accept="image/*">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>Confidence Threshold</label>
+                    <input type="text" id="conf-thres" placeholder="0.25" value="0.25">
+                </div>
+                
+                <button class="btn-detect" id="detect-btn" onclick="runDetection()">
+                    Run Detection
+                </button>
+            </div>
+            
+            <!-- Center Panel - Results -->
+            <div class="panel">
+                <div class="results-header">
+                    <h3 style="border:none; padding:0; margin:0;">Results</h3>
+                    <div class="detection-count" id="detection-count">0 detections</div>
+                </div>
+                
+                <div class="loading" id="loading">
+                    <div class="spinner"></div>
+                    <p>Processing image...</p>
+                </div>
+                
+                <div class="result-image-container" id="result-container">
+                    <p class="placeholder">Upload an image and click "Run Detection"</p>
+                </div>
+                
+                <div class="detections-list" id="detections-list"></div>
+            </div>
+            
+            <!-- Right Panel - Metrics -->
+            <div class="panel">
+                <h3>Performance Metrics</h3>
+                
+                <div id="metrics-content">
+                    <p class="placeholder" style="text-align:center; padding:20px; color:#666;">
+                        Run a detection to see metrics
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <div id="search-page" style="display:none;">
+            <div class="search-content">
+                <div class="search-sidebar">
+                    <div class="panel">
+                        <h3>Search Indexed Objects</h3>
+                        <div class="form-group">
+                            <label>Search Mode</label>
+                            <select id="search-mode" style="width:100%; padding:10px; border-radius:8px; background:rgba(255,255,255,0.05); color:#fff; border:1px solid rgba(255,255,255,0.2);">
+                                <option value="text">Text Search</option>
+                                <option value="image">Image Search</option>
+                                <option value="objects">Object Search (DINOv2)</option>
+                            </select>
+                        </div>
+                        <div class="form-group" id="search-text-group">
+                            <label>Text Query</label>
+                            <input type="text" id="search-text" placeholder="e.g., person in yellow vest">
+                        </div>
+                        <div class="form-group" id="search-image-group" style="display:none;">
+                            <label>Query Image</label>
+                            <div class="file-upload" id="query-upload">
+                                <div class="icon">🔎</div>
+                                <div class="text">Upload query image</div>
+                                <div class="filename" id="query-filename"></div>
+                                <img class="preview-image" id="query-preview" style="display:none;">
+                                <input type="file" id="query_image" accept="image/*">
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label>Class Filter (optional)</label>
+                            <input type="text" id="filter-class" placeholder="e.g., person">
+                        </div>
+                        <div class="form-group">
+                            <label>Min Confidence (optional)</label>
+                            <input type="text" id="filter-confidence" placeholder="0.5">
+                        </div>
+
+                        <!-- Hidden inputs to prevent JS errors from references -->
+                        <input type="hidden" id="filter-min-width">
+                        <input type="hidden" id="filter-max-width">
+                        <input type="hidden" id="filter-min-aspect">
+                        <input type="hidden" id="filter-max-aspect">
+                        <input type="hidden" id="filter-time-start">
+                        <input type="hidden" id="filter-time-end">
+                        <input type="hidden" id="filter-tracked-only">
+                        <input type="hidden" id="filter-near-object">
+                        <input type="hidden" id="filter-near-radius" value="100">
+
+                        <button class="btn-detect" onclick="runSearch()">Search</button>
+                    </div>
+
+                    <div class="panel">
+                        <h3>Upload & Index Frame</h3>
+                        <div class="help-text">
+                            <strong>Indexing:</strong> Upload a single frame. The system runs
+                            prompt-free detection, creates embeddings, and stores them in the vector DB.
+                            <br><strong>Speed tips:</strong> Use smaller images and avoid very large frames.
+                        </div>
+                        <div class="form-group">
+                            <label>Frame Image</label>
+                            <div class="file-upload" id="index-upload">
+                                <div class="icon">🧩</div>
+                                <div class="text">Upload frame to index</div>
+                                <div class="filename" id="index-filename"></div>
+                                <img class="preview-image" id="index-preview" style="display:none;">
+                                <input type="file" id="index_image" accept="image/*">
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label>Detection Mode</label>
+                            <select id="index-det-mode" onchange="updateIndexDetMode()" style="width:100%; padding:10px; border-radius:8px; background:rgba(255,255,255,0.05); color:#fff; border:1px solid rgba(255,255,255,0.2);">
+                                <option value="prompt_free">Prompt-Free (Auto)</option>
+                                <option value="text">Text Prompt</option>
+                                <option value="visual">Visual Prompt</option>
+                            </select>
+                        </div>
+                        <div id="index-text-fields" style="display:none;">
+                            <div class="form-group">
+                                <label>Classes (comma-separated)</label>
+                                <input type="text" id="index-text-classes" placeholder="person, car, dog">
+                            </div>
+                        </div>
+                        <div id="index-visual-fields" style="display:none;">
+                            <div class="form-group">
+                                <label>Reference Image</label>
+                                <div class="file-upload" id="index-ref-upload">
+                                    <div class="text">Upload reference</div>
+                                    <div class="filename" id="index-ref-filename"></div>
+                                    <input type="file" id="index_reference_image" accept="image/*">
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label>Class Name</label>
+                                <input type="text" id="index-visual-class" placeholder="object" value="object">
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label>Confidence Threshold</label>
+                            <input type="text" id="index-conf-thres" placeholder="0.25" value="0.25">
+                        </div>
+
+                        <!-- Georeferencing telemetry (optional) -->
+                        <div class="geo-panel">
+                            <h4 onclick="toggleGeoPanel()">&#9662; Georeferencing (Optional)</h4>
+                            <div id="geo-fields" style="display:none;">
+                                <div class="geo-grid">
+                                    <div class="full-width">
+                                        <label>Drone Model</label>
+                                        <select id="geo-drone-model" onchange="onDroneModelChange()">
+                                            <option value="">-- None (skip georef) --</option>
+                                            <option value="DJI Matrice 3D (Wide)">DJI Matrice 3D (Wide)</option>
+                                            <option value="DJI Matrice 3D (Tele)">DJI Matrice 3D (Tele)</option>
+                                            <option value="DJI Matrice 4TD (Wide)">DJI Matrice 4TD (Wide)</option>
+                                            <option value="DJI Matrice 4TD (Tele)">DJI Matrice 4TD (Tele)</option>
+                                            <option value="DJI Matrice 30T (Wide)">DJI Matrice 30T (Wide)</option>
+                                            <option value="DJI Matrice 30T (Tele)">DJI Matrice 30T (Tele)</option>
+                                            <option value="DJI Matrice 30T (Thermal)">DJI Matrice 30T (Thermal)</option>
+                                            <option value="DJI Matrice 350 RTK (Wide)">DJI Matrice 350 RTK (Wide)</option>
+                                            <option value="DJI Matrice 350 RTK (Tele)">DJI Matrice 350 RTK (Tele)</option>
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label>Latitude (decimal deg)</label>
+                                        <input type="number" step="any" id="geo-lat" placeholder="31.7683" disabled>
+                                    </div>
+                                    <div>
+                                        <label>Longitude (decimal deg)</label>
+                                        <input type="number" step="any" id="geo-lon" placeholder="35.2137" disabled>
+                                    </div>
+                                    <div>
+                                        <label>Elevation AGL (meters)</label>
+                                        <input type="number" step="any" id="geo-elevation" placeholder="100" disabled>
+                                    </div>
+                                    <div>
+                                        <label>Zoom Factor</label>
+                                        <input type="number" step="any" id="geo-zoom" placeholder="1.0" value="1.0" disabled>
+                                    </div>
+                                    <div>
+                                        <label>Attitude Yaw/Head (&deg;)</label>
+                                        <input type="number" step="any" id="geo-att-yaw" placeholder="0" value="0" disabled>
+                                    </div>
+                                    <div>
+                                        <label>Attitude Pitch (&deg;)</label>
+                                        <input type="number" step="any" id="geo-att-pitch" placeholder="0" value="0" disabled>
+                                    </div>
+                                    <div>
+                                        <label>Attitude Roll (&deg;)</label>
+                                        <input type="number" step="any" id="geo-att-roll" placeholder="0" value="0" disabled>
+                                    </div>
+                                    <div>
+                                        <label>Gimbal Yaw (&deg;)</label>
+                                        <input type="number" step="any" id="geo-gim-yaw" placeholder="0" value="0" disabled>
+                                    </div>
+                                    <div>
+                                        <label>Gimbal Pitch (&deg;)</label>
+                                        <input type="number" step="any" id="geo-gim-pitch" placeholder="-90" value="-90" disabled>
+                                    </div>
+                                    <div>
+                                        <label>Gimbal Roll (&deg;)</label>
+                                        <input type="number" step="any" id="geo-gim-roll" placeholder="0" value="0" disabled>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <button class="btn-detect" id="index-btn" onclick="runIndexing()">Index Frame</button>
+                        <div id="index-status" class="help-text" style="margin-top:12px; display:none;"></div>
+                        <div id="index-metrics" style="margin-top:10px;"></div>
+                    </div>
+
+                    <div class="panel">
+                        <h3>Upload & Index Video</h3>
+                        <div class="help-text">
+                            <strong>Video Indexing:</strong> Upload a video file. The system extracts frames at the
+                            specified FPS, runs prompt-free detection on each frame, and indexes all objects.
+                        </div>
+                        <div class="form-group">
+                            <label>Video File</label>
+                            <div class="file-upload" id="video-upload">
+                                <div class="icon">🎬</div>
+                                <div class="text">Upload video to index</div>
+                                <div class="filename" id="video-filename"></div>
+                                <input type="file" id="video_file" accept="video/*">
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label>Detection Mode</label>
+                            <select id="video-det-mode" onchange="updateVideoDetMode()" style="width:100%; padding:10px; border-radius:8px; background:rgba(255,255,255,0.05); color:#fff; border:1px solid rgba(255,255,255,0.2);">
+                                <option value="prompt_free">Prompt-Free (Auto)</option>
+                                <option value="text">Text Prompt</option>
+                                <option value="visual">Visual Prompt</option>
+                            </select>
+                        </div>
+                        <div id="video-text-fields" style="display:none;">
+                            <div class="form-group">
+                                <label>Classes (comma-separated)</label>
+                                <input type="text" id="video-text-classes" placeholder="person, car, dog">
+                            </div>
+                        </div>
+                        <div id="video-visual-fields" style="display:none;">
+                            <div class="form-group">
+                                <label>Reference Image</label>
+                                <div class="file-upload" id="video-ref-upload">
+                                    <div class="text">Upload reference</div>
+                                    <div class="filename" id="video-ref-filename"></div>
+                                    <input type="file" id="video_reference_image" accept="image/*">
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label>Class Name</label>
+                                <input type="text" id="video-visual-class" placeholder="object" value="object">
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label>Extraction FPS</label>
+                            <input type="number" id="video-fps" placeholder="1" value="1" min="0.1" step="0.1">
+                        </div>
+                        <div class="form-group">
+                            <label>Confidence Threshold</label>
+                            <input type="text" id="video-conf-thres" placeholder="0.25" value="0.25">
+                        </div>
+                        <button class="btn-detect" id="video-index-btn" onclick="runVideoIndexing()">Index Video</button>
+                        <div id="video-index-status" class="help-text" style="margin-top:12px; display:none;"></div>
+                    </div>
+
+                    <div class="panel">
+                        <h3>Manage Data</h3>
+                        <div id="source-groups" style="max-height:200px; overflow-y:auto; margin-bottom:10px;"></div>
+                        <button class="btn-detect" onclick="openCleanAllModal()" style="background:#ef4444; width:100%;">Clean All Data</button>
+                    </div>
+
+                    <div class="panel">
+                        <h3>Database Stats</h3>
+                        <div id="stats-content">
+                            <p class="placeholder" style="text-align:center; padding:10px; color:#666;">
+                                Loading stats...
+                            </p>
+                        </div>
+                        <div id="class-panel" class="class-panel">
+                            <input type="text" id="class-search" class="class-search" placeholder="Search classes...">
+                            <div id="class-list" class="class-list"></div>
+                            <div id="class-thumbs" class="class-thumbs"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="geo-map"></div>
+                <div class="panel">
+                    <h3>Search Results</h3>
+                    <div id="search-results" class="results-grid"></div>
+                    <div id="search-empty" class="placeholder" style="padding:10px; display:none;">
+                        No results yet. Run a search.
+                    </div>
+
+                    <h3 style="margin-top:20px;">Indexed Frames</h3>
+                    <div style="margin-bottom:10px;">
+                        <select id="source-filter" style="padding:8px 10px; border-radius:8px; background:rgba(255,255,255,0.05); color:#fff; border:1px solid rgba(255,255,255,0.2); font-size:0.85rem;" onchange="loadFrames()">
+                            <option value="">All Sources</option>
+                        </select>
+                    </div>
+                    <div id="frames-grid" class="frames-grid"></div>
+                    <div id="frames-empty" class="placeholder" style="padding:10px; display:none;">
+                        No frames indexed yet.
+                    </div>
+
+                </div>
+            </div>
+        </div>
+    </div>
+
+        <!-- Live Stream Page -->
+        <div id="live-page" style="display:none;">
+            <div class="search-content">
+                <div class="search-sidebar">
+                    <div class="panel">
+                        <h3>Stream Configuration</h3>
+
+                        <div class="form-group">
+                            <label>Stream URL</label>
+                            <input type="text" id="live-stream-url" placeholder="rtsp://... or 0 for webcam" value="0">
+                        </div>
+
+                        <div class="form-group">
+                            <label>FPS</label>
+                            <input type="number" id="live-fps" value="1" min="0.1" step="0.1">
+                        </div>
+
+                        <div class="form-group">
+                            <label>Confidence Threshold</label>
+                            <input type="number" id="live-conf" value="0.25" min="0" max="1" step="0.05">
+                        </div>
+
+                        <div class="form-group">
+                            <label>Detection Mode</label>
+                            <select id="live-det-mode" onchange="updateLiveDetMode()" style="width:100%; padding:10px; border-radius:8px; background:rgba(255,255,255,0.05); color:#fff; border:1px solid rgba(255,255,255,0.2);">
+                                <option value="prompt_free">Prompt-Free (Auto)</option>
+                                <option value="text">Text Prompt</option>
+                                <option value="visual">Visual Prompt</option>
+                            </select>
+                        </div>
+                        <div id="live-text-fields" style="display:none;">
+                            <div class="form-group">
+                                <label>Classes (comma-separated)</label>
+                                <input type="text" id="live-text-classes" placeholder="person, car, dog">
+                            </div>
+                        </div>
+                        <div id="live-visual-fields" style="display:none;">
+                            <div class="form-group">
+                                <label>Reference Image</label>
+                                <div class="file-upload" id="live-ref-upload">
+                                    <div class="text">Upload reference</div>
+                                    <div class="filename" id="live-ref-filename"></div>
+                                    <input type="file" id="live_reference_image" accept="image/*">
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label>Class Name</label>
+                                <input type="text" id="live-visual-class" placeholder="object" value="object">
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Rules</label>
+                            <div id="live-rules-list"></div>
+                            <button class="btn-small" onclick="openRuleBuilder()" style="width:100%; margin-top:8px;">
+                                + Add Rule
+                            </button>
+                        </div>
+
+                        <div style="display:flex; gap:10px; margin-top:10px;">
+                            <button id="live-start-btn" class="btn-detect" onclick="startLiveStream()" style="flex:1;">
+                                Start
+                            </button>
+                            <button id="live-stop-btn" class="btn-detect" onclick="stopLiveStream()" style="flex:1; background:#ef4444;" disabled>
+                                Stop
+                            </button>
+                        </div>
+
+                        <div id="live-status-display" style="margin-top:10px; text-align:center;">
+                            <span class="live-status inactive">
+                                <span class="live-status-dot"></span>
+                                Stopped
+                            </span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="panel">
+                    <div id="live-feed-container" style="display:none; margin-bottom:16px;">
+                        <h3 style="margin-bottom:10px;">Live Feed</h3>
+                        <img id="live-feed-img" src="" alt="Live Feed" style="width:100%; border-radius:8px; background:rgba(0,0,0,0.3);">
+                    </div>
+
+                    <div class="results-header">
+                        <h3 style="border:none; padding:0; margin:0;">Live Events</h3>
+                        <span id="live-event-count">0</span>
+                    </div>
+                    <div id="live-events-container" style="max-height:300px; overflow-y:auto;">
+                        <p class="placeholder">Start a live stream to see events</p>
+                    </div>
+
+                    <!-- Indexed Frames (This Session) -->
+                    <div style="margin-top: 20px;">
+                        <div class="results-header" style="margin-bottom: 12px;">
+                            <h3>Indexed Frames <span id="live-frame-count"
+                                style="background: rgba(0,212,255,0.2); color: #00d4ff; padding: 4px 12px; border-radius: 20px; font-size: 0.8rem;">0</span></h3>
+                        </div>
+                        <div id="live-indexed-frames" class="frames-grid">
+                            <p style="color: #888; font-size: 0.85rem;">Frames will appear here as they are indexed.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tracking Page -->
+        <div id="tracking-page" style="display:none;">
+            <div class="search-content">
+                <div class="search-sidebar">
+                    <div class="panel">
+                        <h3>Track Filters</h3>
+
+                        <div class="form-group">
+                            <label>Source</label>
+                            <select id="track-source-select" onchange="onTrackSourceChange()">
+                                <option value="">-- Select source --</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Filter by Class</label>
+                            <select id="track-class-filter" onchange="filterTracksByClass()">
+                                <option value="">All Classes</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Track ID</label>
+                            <input type="text" id="track-id-filter" placeholder="track_123">
+                        </div>
+
+                        <button class="btn-detect" onclick="loadTracks()" style="width:100%;">
+                            Load Tracks
+                        </button>
+                        <button class="btn-detect" onclick="loadTrackingSources()" style="width:100%; margin-top:6px; background:rgba(255,255,255,0.1);">
+                            Refresh Sources
+                        </button>
+
+                        <div id="track-summary" style="margin-top:12px;"></div>
+                        <div id="tracks-list" style="margin-top:10px; max-height:450px; overflow-y:auto;"></div>
+                    </div>
+                </div>
+
+                <div class="panel" style="flex:1;">
+                    <h3>Track Visualization</h3>
+                    <div id="track-empty-state" style="text-align:center; padding:60px 20px; color:#888;">
+                        <div style="font-size:2em; margin-bottom:12px;">&#x1F50D;</div>
+                        <p>No tracking data available yet.</p>
+                        <p style="font-size:0.85em; margin-top:8px;">Index a video or start a live stream with <strong>Tracker enabled</strong> in Settings, then select the source here.</p>
+                    </div>
+                    <div class="zone-canvas-container" id="track-canvas-container" style="display:none;">
+                        <canvas id="track-canvas" width="800" height="600"></canvas>
+                    </div>
+                    <div id="track-info-display"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Settings Page -->
+        <div id="settings-page" style="display:none;">
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:20px; max-width:1000px; margin:0 auto;">
+                <!-- Models Section -->
+                <div class="panel">
+                    <h3>Models</h3>
+                    <div style="display:flex; flex-direction:column; gap:14px; margin-top:10px;">
+                        <label style="display:flex; justify-content:space-between; align-items:center; cursor:pointer;">
+                            <span>Qwen3-VL Embedding</span>
+                            <input type="checkbox" id="cfg-qwen3-embed" style="width:20px; height:20px;">
+                        </label>
+                        <label style="display:flex; justify-content:space-between; align-items:center; cursor:pointer;">
+                            <span>OpenCLIP Embedding</span>
+                            <input type="checkbox" id="cfg-openclip" style="width:20px; height:20px;">
+                        </label>
+                        <label style="display:flex; justify-content:space-between; align-items:center; cursor:pointer;">
+                            <span>VLM Captioner</span>
+                            <input type="checkbox" id="cfg-caption" style="width:20px; height:20px;">
+                        </label>
+                        <label style="display:flex; justify-content:space-between; align-items:center; cursor:pointer;">
+                            <span>OCR (PaddleOCR)</span>
+                            <input type="checkbox" id="cfg-ocr" style="width:20px; height:20px;">
+                        </label>
+                        <label style="display:flex; justify-content:space-between; align-items:center; cursor:pointer;">
+                            <span>DINOv2 Object Embed</span>
+                            <input type="checkbox" id="cfg-dinov2" style="width:20px; height:20px;">
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Detection Config -->
+                <div class="panel">
+                    <h3>Indexing Config</h3>
+                    <div style="display:flex; flex-direction:column; gap:12px; margin-top:10px;">
+                        <div class="form-group">
+                            <label>FPS</label>
+                            <input type="number" id="cfg-index-fps" min="0.1" max="30" step="0.1" style="width:100%;">
+                        </div>
+                        <div class="form-group">
+                            <label>Confidence Threshold</label>
+                            <input type="number" id="cfg-index-conf" min="0.01" max="1.0" step="0.01" style="width:100%;">
+                        </div>
+                    </div>
+                    <h3 style="margin-top:18px;">Live Stream Config</h3>
+                    <div style="display:flex; flex-direction:column; gap:12px; margin-top:10px;">
+                        <div class="form-group">
+                            <label>FPS</label>
+                            <input type="number" id="cfg-live-fps" min="0.1" max="30" step="0.1" style="width:100%;">
+                        </div>
+                        <div class="form-group">
+                            <label>Confidence Threshold</label>
+                            <input type="number" id="cfg-live-conf" min="0.01" max="1.0" step="0.01" style="width:100%;">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- System Info -->
+                <div class="panel">
+                    <h3>System Info</h3>
+                    <div id="settings-sysinfo" style="margin-top:10px; color:#aaa; font-size:0.85rem;">Loading...</div>
+                </div>
+
+                <!-- Save -->
+                <div class="panel" style="display:flex; flex-direction:column; justify-content:center; gap:12px;">
+                    <button class="btn-detect" onclick="applySettings(false)" style="width:100%;">Apply (Runtime Only)</button>
+                    <button class="btn-detect" onclick="applySettings(true)" style="width:100%; background:linear-gradient(135deg, #34d399, #059669);">Save to config.yaml</button>
+                    <div id="settings-status" style="color:#aaa; font-size:0.8rem; text-align:center;"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Visual Search Page -->
+        <div id="visual-search-page" style="display:none;">
+            <div class="search-content">
+                <!-- Left sidebar: controls -->
+                <div class="search-sidebar">
+                    <div class="panel">
+                        <h3>Visual Search</h3>
+
+                        <div class="form-group">
+                            <label>Reference Image</label>
+                            <div class="file-upload" id="vs-ref-upload">
+                                <div class="text">Upload reference crop</div>
+                                <div class="filename" id="vs-ref-filename"></div>
+                                <input type="file" id="vs_reference_image" accept="image/*">
+                            </div>
+                            <img id="vs-ref-preview" style="display:none; max-width:100%; margin-top:8px; border-radius:8px; border:2px solid rgba(0,212,255,0.4);" alt="reference preview">
+                        </div>
+
+                        <div class="form-group">
+                            <label>Source Type</label>
+                            <select id="vs-source-type" onchange="updateVsSourceFields()" style="width:100%; padding:10px; border-radius:8px; background:rgba(255,255,255,0.05); color:#fff; border:1px solid rgba(255,255,255,0.2);">
+                                <option value="video">Video File</option>
+                                <option value="stream">Live Stream</option>
+                            </select>
+                        </div>
+
+                        <div id="vs-video-fields">
+                            <div class="form-group">
+                                <label>Video File</label>
+                                <div class="file-upload" id="vs-video-upload">
+                                    <div class="text">Upload video</div>
+                                    <div class="filename" id="vs-video-filename"></div>
+                                    <input type="file" id="vs_video_file" accept="video/*">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div id="vs-stream-fields" style="display:none;">
+                            <div class="form-group">
+                                <label>Stream URL</label>
+                                <input type="text" id="vs-stream-url" placeholder="rtsp://... or 0 for webcam" value="0">
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Processing FPS</label>
+                            <input type="number" id="vs-fps" value="2" min="0.1" max="30" step="0.5">
+                        </div>
+
+                        <div class="form-group">
+                            <label>Detection Confidence</label>
+                            <input type="number" id="vs-conf" value="0.25" min="0.01" max="1.0" step="0.05">
+                        </div>
+
+                        <div class="form-group">
+                            <label>Similarity Threshold: <span id="vs-sim-value">0.70</span></label>
+                            <input type="range" id="vs-similarity" min="0" max="1" step="0.01" value="0.70"
+                                   oninput="document.getElementById('vs-sim-value').textContent=this.value"
+                                   style="width:100%;">
+                        </div>
+
+                        <div style="display:flex; gap:10px; margin-top:10px;">
+                            <button id="vs-start-btn" class="btn-detect" onclick="startVisualSearch()" style="flex:1;">
+                                Start
+                            </button>
+                            <button id="vs-stop-btn" class="btn-detect" onclick="stopVisualSearch()" style="flex:1; background:#ef4444;" disabled>
+                                Stop
+                            </button>
+                        </div>
+
+                        <div id="vs-status-display" style="margin-top:10px; text-align:center;">
+                            <span class="live-status inactive">
+                                <span class="live-status-dot"></span>
+                                Stopped
+                            </span>
+                        </div>
+
+                        <!-- Progress bar (video only) -->
+                        <div id="vs-progress-container" style="display:none; margin-top:10px;">
+                            <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:#aaa; margin-bottom:4px;">
+                                <span>Progress</span>
+                                <span id="vs-progress-text">0%</span>
+                            </div>
+                            <div style="width:100%; height:8px; background:rgba(255,255,255,0.1); border-radius:4px; overflow:hidden;">
+                                <div id="vs-progress-bar" style="width:0%; height:100%; background:linear-gradient(90deg, #00d4ff, #60a5fa); border-radius:4px; transition:width 0.3s;"></div>
+                            </div>
+                        </div>
+
+                        <div style="margin-top:12px; padding:10px; background:rgba(0,212,255,0.08); border-radius:8px; text-align:center;">
+                            <span style="color:#aaa; font-size:0.8rem;">Matches</span>
+                            <div id="vs-match-count" style="font-size:1.5rem; font-weight:700; color:#00d4ff;">0</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right panel: feed + match gallery -->
+                <div class="panel">
+                    <div id="vs-feed-container" style="display:none; margin-bottom:16px;">
+                        <h3 style="margin-bottom:10px;">Visual Search Feed</h3>
+                        <img id="vs-feed-img" src="" alt="Visual Search Feed" style="width:100%; border-radius:8px; background:rgba(0,0,0,0.3);">
+                    </div>
+
+                    <div class="results-header">
+                        <h3 style="border:none; padding:0; margin:0;">Match Gallery</h3>
+                        <span id="vs-gallery-count">0</span>
+                    </div>
+                    <div id="vs-matches-gallery" style="display:grid; grid-template-columns:repeat(auto-fill, minmax(160px, 1fr)); gap:12px; max-height:500px; overflow-y:auto; padding:4px;">
+                        <p class="placeholder" id="vs-gallery-placeholder">Start a visual search to see matches</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    <div class="modal" id="frame-modal">
+        <div class="modal-content" style="max-width:95vw; max-height:95vh; overflow-y:auto;">
+            <div class="modal-images">
+                <div>
+                    <div style="color:#aaa; font-size:0.8rem; margin-bottom:6px;">Original</div>
+                    <a id="modal-original-link" href="#" target="_blank">
+                        <img id="modal-original" alt="original">
+                    </a>
+                </div>
+                <div>
+                    <div style="color:#aaa; font-size:0.8rem; margin-bottom:6px;">Annotated</div>
+                    <a id="modal-annotated-link" href="#" target="_blank">
+                        <img id="modal-annotated" alt="annotated">
+                    </a>
+                </div>
+            </div>
+            <div id="geo-click-hint" class="geo-click-hint" style="display:none;">Click on image to open location in Google Maps</div>
+            <div id="detail-geo-info" style="display:none; margin-top:10px; padding:8px 12px; background:rgba(16,185,129,0.1); border:1px solid rgba(16,185,129,0.3); border-radius:8px; font-size:0.8rem; color:#ccc;"></div>
+            <div id="frame-detail-panel" style="margin-top:16px; display:none;">
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px;">
+                    <div class="panel" style="margin:0;">
+                        <h4 style="margin:0 0 8px 0; color:#60a5fa;">VLM Caption</h4>
+                        <div id="detail-caption" style="color:#ccc; font-size:0.85rem;">--</div>
+                        <div id="detail-tags" style="margin-top:8px;"></div>
+                    </div>
+                    <div class="panel" style="margin:0;">
+                        <h4 style="margin:0 0 8px 0; color:#60a5fa;">Frame-Level OCR</h4>
+                        <div id="detail-frame-ocr" style="color:#ccc; font-size:0.85rem;">--</div>
+                    </div>
+                </div>
+                <div class="panel" style="margin-top:12px;">
+                    <h4 style="margin:0 0 8px 0; color:#60a5fa;">Detected Objects (<span id="detail-obj-count">0</span>)</h4>
+                    <div id="detail-objects" style="display:grid; grid-template-columns:repeat(auto-fill, minmax(220px, 1fr)); gap:10px; max-height:400px; overflow-y:auto;"></div>
+                </div>
+            </div>
+            <div class="modal-actions">
+                <button onclick="closeModal()">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Clean All Confirmation Modal -->
+    <div class="modal-overlay" id="clean-all-modal">
+        <div class="modal-content" style="max-width:400px; text-align:center;">
+            <div class="modal-header">
+                <h3 style="color:#ef4444;">Clean All Data</h3>
+                <button class="modal-close" onclick="closeCleanAllModal()">&times;</button>
+            </div>
+            <p style="color:#aaa; margin-bottom:16px;">This will permanently delete ALL indexed data, frames, crops, and vector DB entries. This cannot be undone.</p>
+            <div class="rule-field">
+                <label>Type <strong style="color:#ef4444;">DELETE</strong> to confirm</label>
+                <input type="text" id="clean-all-confirm" placeholder="Type DELETE here">
+            </div>
+            <button class="btn-detect" id="clean-all-btn" onclick="cleanAllData()" style="background:#ef4444; width:100%;">Confirm Clean All</button>
+        </div>
+    </div>
+
+    <!-- Session Summary Modal -->
+    <div id="summary-modal" class="modal-overlay" style="display:none">
+        <div class="modal-content" style="max-width:600px; text-align:left;">
+            <div class="modal-header">
+                <h3 id="summary-title">Session Summary</h3>
+                <button class="modal-close" onclick="closeSummaryModal()">&times;</button>
+            </div>
+            <div id="summary-content" style="padding:16px;">Loading...</div>
+        </div>
+    </div>
+
+    <!-- Rule Builder Modal -->
+    <div class="modal-overlay" id="rule-builder-modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Rule Builder</h3>
+                <button class="modal-close" onclick="closeRuleBuilder()">&times;</button>
+            </div>
+
+            <div class="rule-field">
+                <label>Rule Type</label>
+                <select id="rule-type" onchange="updateRuleFields()">
+                    <option value="no_people">No People</option>
+                    <option value="all_of">All Of (Co-occurrence)</option>
+                    <option value="any_of">Any Of</option>
+                    <option value="temporal">Stationary Object</option>
+                    <option value="proximity">Objects Near Each Other</option>
+                    <option value="count">Object Count</option>
+                </select>
+            </div>
+
+            <div id="rule-fields-container"></div>
+
+            <div class="rule-field">
+                <label>Message (Optional)</label>
+                <input type="text" id="rule-message" placeholder="Custom alert message">
+            </div>
+
+            <div style="display:flex; gap:10px; margin-top:20px;">
+                <button class="btn-detect" onclick="saveRule()" style="flex:1;">Save Rule</button>
+                <button class="btn-detect" onclick="closeRuleBuilder()" style="flex:1; background:rgba(255,255,255,0.1);">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentMethod = 'text';
+        let currentDetModel = 'yoloe_tv';
+        let detModelList = [];
+
+        // Load detection models on startup
+        async function loadDetectionModels() {
+            try {
+                const resp = await fetch('/detection_models');
+                detModelList = await resp.json();
+                const sel = document.getElementById('det-model-select');
+                sel.innerHTML = '';
+                detModelList.forEach(m => {
+                    const opt = document.createElement('option');
+                    opt.value = m.key;
+                    opt.textContent = m.name;
+                    sel.appendChild(opt);
+                });
+                sel.value = 'yoloe_tv';
+                onDetModelChange();
+            } catch (e) {
+                console.error('Failed to load detection models:', e);
+            }
+        }
+
+        function onDetModelChange() {
+            const sel = document.getElementById('det-model-select');
+            currentDetModel = sel.value;
+            const model = detModelList.find(m => m.key === currentDetModel);
+
+            // Update info text
+            const infoEl = document.getElementById('det-model-info');
+            if (model) {
+                infoEl.textContent = model.description + (model.vram_gb_approx ? ` (~${model.vram_gb_approx} GB VRAM)` : '');
+            } else {
+                infoEl.textContent = '';
+            }
+
+            const methodTabsWrapper = document.getElementById('method-tabs-wrapper');
+            const extTextOpts = document.getElementById('ext-text-options');
+            const extPfOpts = document.getElementById('ext-pf-options');
+
+            // Hide all non-YOLOE option panels
+            extTextOpts.style.display = 'none';
+            extPfOpts.style.display = 'none';
+
+            if (currentDetModel === 'yoloe_tv') {
+                // Show YOLOE method tabs
+                methodTabsWrapper.style.display = 'block';
+                // Restore current method options
+                document.querySelectorAll('.method-options').forEach(opt => opt.style.display = 'none');
+                const optEl = document.getElementById(currentMethod + '-options');
+                if (optEl) optEl.style.display = 'block';
+            } else if (currentDetModel === 'yoloe_pf') {
+                // YOLOE prompt-free: hide tabs, show auto message
+                methodTabsWrapper.style.display = 'none';
+                document.querySelectorAll('.method-options').forEach(opt => opt.style.display = 'none');
+                document.getElementById('prompt_free-options').style.display = 'block';
+            } else if (model && model.supports_text) {
+                // Non-YOLOE text-prompted model
+                methodTabsWrapper.style.display = 'none';
+                document.querySelectorAll('.method-options').forEach(opt => opt.style.display = 'none');
+                extTextOpts.style.display = 'block';
+                document.getElementById('ext-model-label').textContent = model.name + ':';
+            } else {
+                // Non-YOLOE prompt-free model
+                methodTabsWrapper.style.display = 'none';
+                document.querySelectorAll('.method-options').forEach(opt => opt.style.display = 'none');
+                extPfOpts.style.display = 'block';
+            }
+        }
+
+        // Page tab switching
+        document.querySelectorAll('.page-tab').forEach(tab => {
+            tab.addEventListener('click', () => {
+                document.querySelectorAll('.page-tab').forEach(t => t.classList.remove('active'));
+                tab.classList.add('active');
+                const page = tab.dataset.page;
+                document.getElementById('detection-page').style.display = page === 'detection' ? 'grid' : 'none';
+                document.getElementById('search-page').style.display = page === 'search' ? 'block' : 'none';
+                document.getElementById('live-page').style.display = page === 'live' ? 'block' : 'none';
+                document.getElementById('tracking-page').style.display = page === 'tracking' ? 'block' : 'none';
+                document.getElementById('settings-page').style.display = page === 'settings' ? 'block' : 'none';
+                document.getElementById('visual-search-page').style.display = page === 'visual_search' ? 'block' : 'none';
+                if (page === 'search') {
+                    refreshStats();
+                    loadFrames();
+                    document.getElementById('class-panel').style.display = 'none';
+                }
+                if (page === 'tracking') {
+                    loadTrackingSources();
+                }
+                if (page === 'settings') {
+                    loadSettings();
+                }
+            });
+        });
+        
+        // Method tab switching
+        document.querySelectorAll('.method-tab').forEach(tab => {
+            tab.addEventListener('click', () => {
+                document.querySelectorAll('.method-tab').forEach(t => t.classList.remove('active'));
+                tab.classList.add('active');
+                currentMethod = tab.dataset.method;
+                document.querySelectorAll('.method-options').forEach(opt => opt.style.display = 'none');
+                document.getElementById(currentMethod + '-options').style.display = 'block';
+            });
+        });
+        
+        // File upload preview
+        function setupFileUpload(inputId, filenameId, previewId) {
+            const input = document.getElementById(inputId);
+            const filename = document.getElementById(filenameId);
+            const preview = document.getElementById(previewId);
+            
+            input.addEventListener('change', (e) => {
+                const file = e.target.files[0];
+                if (file) {
+                    filename.textContent = file.name;
+                    const reader = new FileReader();
+                    reader.onload = (e) => {
+                        preview.src = e.target.result;
+                        preview.style.display = 'block';
+                    };
+                    reader.readAsDataURL(file);
+                }
+            });
+        }
+        
+        setupFileUpload('target_image', 'target-filename', 'target-preview');
+        setupFileUpload('reference_image', 'ref-filename', 'ref-preview');
+
+        // Load detection models for the model selector dropdown
+        loadDetectionModels();
+        setupFileUpload('index_image', 'index-filename', 'index-preview');
+        setupFileUpload('query_image', 'query-filename', 'query-preview');
+
+        // Reference image uploads (filename only)
+        ['index_reference_image', 'video_reference_image', 'live_reference_image'].forEach(id => {
+            const el = document.getElementById(id);
+            if (el) {
+                el.addEventListener('change', (e) => {
+                    const file = e.target.files[0];
+                    const fnEl = el.closest('.file-upload').querySelector('.filename');
+                    if (file && fnEl) fnEl.textContent = file.name;
+                });
+            }
+        });
+
+        // Video file upload (filename only, no image preview)
+        document.getElementById('video_file').addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (file) {
+                document.getElementById('video-filename').textContent = file.name;
+            }
+        });
+
+        // Search mode switching
+        document.getElementById('search-mode').addEventListener('change', (e) => {
+            const mode = e.target.value;
+            document.getElementById('search-text-group').style.display = mode === 'text' ? 'block' : 'none';
+            document.getElementById('search-image-group').style.display = (mode === 'image' || mode === 'objects') ? 'block' : 'none';
+        });
+        
+        // Update metrics display
+        function updateMetrics(metrics) {
+            if (!metrics) {
+                document.getElementById('metrics-content').innerHTML = '<p class="placeholder">No metrics available</p>';
+                return;
+            }
+            
+            const m = metrics;
+            const sys = m.system || {};
+            const model = m.model_info || {};
+            
+            // Parse times for bar chart
+            const uploadTime = parseFloat(m.upload_time) || 0;
+            const inferenceTime = parseFloat(m.inference_time) || 0;
+            const saveTime = parseFloat(m.save_time) || 0;
+            const totalTime = uploadTime + inferenceTime + saveTime;
+            
+            const uploadPct = totalTime > 0 ? (uploadTime / totalTime * 100) : 0;
+            const inferencePct = totalTime > 0 ? (inferenceTime / totalTime * 100) : 0;
+            const savePct = totalTime > 0 ? (saveTime / totalTime * 100) : 0;
+            
+            document.getElementById('metrics-content').innerHTML = `
+                <div class="model-badge">
+                    ${model.name || 'YOLOE'}<br>
+                    <small style="opacity:0.8">${model.weights || 'N/A'}</small>
+                </div>
+                
+                <div class="metrics-section">
+                    <h4>⏱️ Timing</h4>
+                    <div class="metric-row">
+                        <span class="label">Total Time</span>
+                        <span class="value highlight">${m.total_time || 'N/A'}</span>
+                    </div>
+                    <div class="metric-row">
+                        <span class="label">Inference</span>
+                        <span class="value">${m.inference_time || 'N/A'}</span>
+                    </div>
+                    <div class="metric-row">
+                        <span class="label">Upload</span>
+                        <span class="value">${m.upload_time || 'N/A'}</span>
+                    </div>
+                    <div class="metric-row">
+                        <span class="label">Save Result</span>
+                        <span class="value">${m.save_time || 'N/A'}</span>
+                    </div>
+                    <div class="metric-row">
+                        <span class="label">API Total</span>
+                        <span class="value">${m.api_total_time || 'N/A'}</span>
+                    </div>
+                    <div class="metric-row">
+                        <span class="label">FPS</span>
+                        <span class="value success">${m.fps || 'N/A'}</span>
+                    </div>
+                    
+                    <div class="time-breakdown">
+                        <small style="color:#888;">Time Breakdown</small>
+                        <div class="time-bar">
+                            <div class="time-bar-segment upload" style="width:${uploadPct}%"></div>
+                            <div class="time-bar-segment inference" style="width:${inferencePct}%"></div>
+                            <div class="time-bar-segment save" style="width:${savePct}%"></div>
+                        </div>
+                        <div class="legend">
+                            <div class="legend-item"><div class="legend-dot" style="background:#ffc107"></div>Upload</div>
+                            <div class="legend-item"><div class="legend-dot" style="background:#7c3aed"></div>Inference</div>
+                            <div class="legend-item"><div class="legend-dot" style="background:#00d4ff"></div>Save</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="metrics-section">
+                    <h4>🖼️ Image Info</h4>
+                    <div class="metric-row">
+                        <span class="label">Size</span>
+                        <span class="value">${m.image_size || 'N/A'}</span>
+                    </div>
+                    <div class="metric-row">
+                        <span class="label">Method</span>
+                        <span class="value">${m.method || 'N/A'}</span>
+                    </div>
+                    ${m.reference_size ? `
+                    <div class="metric-row">
+                        <span class="label">Reference Size</span>
+                        <span class="value">${m.reference_size}</span>
+                    </div>
+                    ` : ''}
+                </div>
+                
+                <div class="metrics-section">
+                    <h4>💻 System</h4>
+                    <div class="metric-row">
+                        <span class="label">CPU</span>
+                        <span class="value">${sys.cpu_percent || 'N/A'}</span>
+                    </div>
+                    <div class="metric-row">
+                        <span class="label">Memory</span>
+                        <span class="value">${sys.memory_percent || 'N/A'}</span>
+                    </div>
+                    <div class="metric-row">
+                        <span class="label">GPU</span>
+                        <span class="value" style="font-size:0.7rem">${sys.gpu_name || 'N/A'}</span>
+                    </div>
+                    <div class="metric-row">
+                        <span class="label">GPU Memory</span>
+                        <span class="value">${sys.gpu_memory || 'N/A'}</span>
+                    </div>
+                </div>
+                
+                <div class="metrics-section">
+                    <h4>🤖 Model</h4>
+                    <div class="metric-row">
+                        <span class="label">Name</span>
+                        <span class="value">${model.name || 'N/A'}</span>
+                    </div>
+                    <div class="metric-row">
+                        <span class="label">Weights</span>
+                        <span class="value" style="font-size:0.75rem">${model.weights || 'N/A'}</span>
+                    </div>
+                    <div class="metric-row">
+                        <span class="label">Type</span>
+                        <span class="value" style="font-size:0.75rem">${model.type || 'N/A'}</span>
+                    </div>
+                </div>
+            `;
+        }
+        
+        // Run detection
+        async function runDetection() {
+            const targetFile = document.getElementById('target_image').files[0];
+            
+            if (!targetFile) {
+                alert('Please upload a target image');
+                return;
+            }
+            
+            const formData = new FormData();
+            formData.append('det_model', currentDetModel);
+            formData.append('target_image', targetFile);
+
+            if (currentDetModel === 'yoloe_tv') {
+                // YOLOE text/visual/auto
+                formData.append('method', currentMethod);
+                if (currentMethod === 'text') {
+                    const classes = document.getElementById('classes').value;
+                    if (!classes.trim()) {
+                        alert('Please enter class names');
+                        return;
+                    }
+                    formData.append('classes', classes);
+                } else if (currentMethod === 'visual') {
+                    const refFile = document.getElementById('reference_image').files[0];
+                    if (!refFile) {
+                        alert('Please upload a reference image');
+                        return;
+                    }
+                    formData.append('reference_image', refFile);
+                    formData.append('class_name', document.getElementById('class_name').value || 'object');
+                }
+            } else if (currentDetModel === 'yoloe_pf') {
+                formData.append('method', 'prompt_free');
+            } else {
+                // Non-YOLOE model — send text classes if text-prompted
+                const model = detModelList.find(m => m.key === currentDetModel);
+                if (model && model.supports_text) {
+                    const classes = document.getElementById('ext-classes').value;
+                    if (classes.trim()) {
+                        formData.append('classes', classes);
+                    }
+                }
+                formData.append('method', 'text');
+            }
+
+            const confThres = document.getElementById('conf-thres').value.trim();
+            if (confThres) {
+                formData.append('conf_thres', confThres);
+            }
+            
+            // Show loading
+            document.getElementById('loading').classList.add('active');
+            document.getElementById('result-container').innerHTML = '';
+            document.getElementById('detections-list').innerHTML = '';
+            document.getElementById('detect-btn').disabled = true;
+            updateMetrics(null);
+            
+            try {
+                const response = await fetch('/detect', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                const result = await response.json();
+                
+                if (result.error) {
+                    throw new Error(result.error);
+                }
+                
+                // Update results
+                document.getElementById('detection-count').textContent = 
+                    `${result.count} detection${result.count !== 1 ? 's' : ''}`;
+                
+                if (result.result_image) {
+                    document.getElementById('result-container').innerHTML = `
+                        <img src="${result.result_image}" class="result-image" alt="Result">
+                    `;
+                } else {
+                    document.getElementById('result-container').innerHTML = `
+                        <p class="placeholder">No detections found</p>
+                    `;
+                }
+                
+                // Update detections list
+                const listHtml = result.detections.slice(0, 10).map(det => `
+                    <div class="detection-item">
+                        <span class="class-name">${det.class}</span>
+                        <span class="confidence">${det.confidence}</span>
+                    </div>
+                `).join('');
+                document.getElementById('detections-list').innerHTML = listHtml;
+                
+                // Update metrics
+                updateMetrics(result.metrics);
+                
+            } catch (error) {
+                alert('Error: ' + error.message);
+                document.getElementById('result-container').innerHTML = `
+                    <p class="placeholder" style="color:#ff6b6b;">Error: ${error.message}</p>
+                `;
+            } finally {
+                document.getElementById('loading').classList.remove('active');
+                document.getElementById('detect-btn').disabled = false;
+            }
+        }
+
+        // Index a frame for vector search
+        async function runIndexing() {
+            const file = document.getElementById('index_image').files[0];
+            if (!file) {
+                alert('Please upload a frame image');
+                return;
+            }
+
+            const status = document.getElementById('index-status');
+            status.style.display = 'block';
+            status.textContent = 'Indexing frame...';
+
+            const formData = new FormData();
+            formData.append('frame_image', file);
+            const indexConf = document.getElementById('index-conf-thres').value.trim();
+            if (indexConf) formData.append('conf_thres', indexConf);
+
+            const detMode = document.getElementById('index-det-mode').value;
+            formData.append('detection_mode', detMode);
+            if (detMode === 'text') {
+                formData.append('text_classes', document.getElementById('index-text-classes').value);
+            } else if (detMode === 'visual') {
+                formData.append('visual_class', document.getElementById('index-visual-class').value || 'object');
+                const refFile = document.getElementById('index_reference_image').files[0];
+                if (refFile) formData.append('reference_image', refFile);
+            }
+
+            // Append georeferencing telemetry if drone model is selected
+            const droneModel = document.getElementById('geo-drone-model').value;
+            if (droneModel) {
+                const geoFields = {
+                    'drone_model': droneModel,
+                    'latitude': document.getElementById('geo-lat').value,
+                    'longitude': document.getElementById('geo-lon').value,
+                    'elevation': document.getElementById('geo-elevation').value,
+                    'zoom_factor': document.getElementById('geo-zoom').value || '1.0',
+                    'attitude_yaw': document.getElementById('geo-att-yaw').value,
+                    'attitude_pitch': document.getElementById('geo-att-pitch').value,
+                    'attitude_roll': document.getElementById('geo-att-roll').value,
+                    'gimbal_yaw': document.getElementById('geo-gim-yaw').value,
+                    'gimbal_pitch': document.getElementById('geo-gim-pitch').value,
+                    'gimbal_roll': document.getElementById('geo-gim-roll').value,
+                };
+                // Validate required fields
+                const missing = ['latitude','longitude','elevation'].filter(k => !geoFields[k]);
+                if (missing.length > 0) {
+                    alert('Drone model selected but missing: ' + missing.join(', '));
+                    return;
+                }
+                for (const [k, v] of Object.entries(geoFields)) {
+                    formData.append(k, v);
+                }
+                status.textContent = 'Indexing frame with georeferencing...';
+            }
+
+            document.getElementById('index-btn').disabled = true;
+            try {
+                const response = await fetch('/index_frame', { method: 'POST', body: formData });
+                const result = await response.json();
+                if (result.error) throw new Error(result.error);
+
+                if (result.duplicate) {
+                    status.textContent = `Duplicate frame detected (matches ${result.duplicate_of}). Indexing skipped.`;
+                } else {
+                    status.textContent = `Indexed frame ${result.frame_id} with ${result.object_count} objects.`;
+                }
+                renderIndexMetrics(result.metrics || {});
+                refreshStats();
+                loadFrames();
+                document.getElementById('class-panel').style.display = 'none';
+            } catch (error) {
+                status.textContent = `Error: ${error.message}`;
+                renderIndexMetrics({});
+            } finally {
+                document.getElementById('index-btn').disabled = false;
+            }
+        }
+
+        async function runVideoIndexing() {
+            const file = document.getElementById('video_file').files[0];
+            if (!file) {
+                alert('Please upload a video file');
+                return;
+            }
+
+            const status = document.getElementById('video-index-status');
+            status.style.display = 'block';
+            status.textContent = 'Uploading video...';
+
+            const formData = new FormData();
+            formData.append('video_file', file);
+            const fps = document.getElementById('video-fps').value.trim();
+            if (fps) formData.append('fps', fps);
+            const confThres = document.getElementById('video-conf-thres').value.trim();
+            if (confThres) formData.append('conf_thres', confThres);
+
+            const vDetMode = document.getElementById('video-det-mode').value;
+            formData.append('detection_mode', vDetMode);
+            if (vDetMode === 'text') {
+                formData.append('text_classes', document.getElementById('video-text-classes').value);
+            } else if (vDetMode === 'visual') {
+                formData.append('visual_class', document.getElementById('video-visual-class').value || 'object');
+                const vRefFile = document.getElementById('video_reference_image').files[0];
+                if (vRefFile) formData.append('reference_image', vRefFile);
+            }
+
+            const btn = document.getElementById('video-index-btn');
+            btn.disabled = true;
+            try {
+                const response = await fetch('/index_video', { method: 'POST', body: formData });
+                const result = await response.json();
+                if (result.error) throw new Error(result.error);
+
+                const jobId = result.job_id;
+                status.textContent = `Video uploaded. Indexing job ${jobId} started...`;
+                pollVideoJob(jobId);
+            } catch (error) {
+                status.textContent = `Error: ${error.message}`;
+                btn.disabled = false;
+            }
+        }
+
+        function pollVideoJob(jobId) {
+            const status = document.getElementById('video-index-status');
+            const btn = document.getElementById('video-index-btn');
+            const interval = setInterval(async () => {
+                try {
+                    const resp = await fetch(`/index_job/${jobId}`);
+                    const job = await resp.json();
+                    if (job.error && !job.status) {
+                        clearInterval(interval);
+                        status.textContent = `Error: ${job.error}`;
+                        btn.disabled = false;
+                        return;
+                    }
+                    const st = job.status || 'unknown';
+                    const framesIndexed = job.frames_indexed || 0;
+                    status.textContent = `Job ${jobId}: ${st} (${framesIndexed} frames indexed, ${job.objects_indexed || 0} objects)`;
+                    if (st === 'completed' || st === 'error' || st === 'failed') {
+                        clearInterval(interval);
+                        btn.disabled = false;
+                        if (st === 'completed') {
+                            status.textContent = `Video indexing complete! ${framesIndexed} frames, ${job.objects_indexed || 0} objects indexed.`;
+                            refreshStats();
+                            loadFrames();
+                            document.getElementById('class-panel').style.display = 'none';
+                        } else {
+                            status.textContent = `Job failed: ${job.error_message || job.error || 'unknown error'}`;
+                        }
+                    }
+                } catch (e) {
+                    clearInterval(interval);
+                    status.textContent = `Polling error: ${e.message}`;
+                    btn.disabled = false;
+                }
+            }, 2000);
+        }
+
+        function renderIndexMetrics(metrics) {
+            const container = document.getElementById('index-metrics');
+            if (!metrics || Object.keys(metrics).length === 0) {
+                container.innerHTML = '';
+                return;
+            }
+            const sys = metrics.system || {};
+            container.innerHTML = `
+                <div class="metrics-section">
+                    <h4>⏱️ Indexing Timing</h4>
+                    <div class="metric-row"><span class="label">Upload</span><span class="value">${metrics.upload_time || 'N/A'}</span></div>
+                    <div class="metric-row"><span class="label">Inference</span><span class="value">${metrics.inference_time || 'N/A'}</span></div>
+                    <div class="metric-row"><span class="label">Save</span><span class="value">${metrics.save_time || 'N/A'}</span></div>
+                    <div class="metric-row"><span class="label">Embedding</span><span class="value">${metrics.embedding_time || 'N/A'}</span></div>
+                    <div class="metric-row"><span class="label">DB</span><span class="value">${metrics.db_time || 'N/A'}</span></div>
+                    <div class="metric-row"><span class="label">Total</span><span class="value highlight">${metrics.total_time || metrics.index_time || 'N/A'}</span></div>
+                </div>
+                <div class="metrics-section">
+                    <h4>💻 System</h4>
+                    <div class="metric-row"><span class="label">CPU</span><span class="value">${sys.cpu_percent || 'N/A'}</span></div>
+                    <div class="metric-row"><span class="label">Memory</span><span class="value">${sys.memory_percent || 'N/A'}</span></div>
+                    <div class="metric-row"><span class="label">GPU</span><span class="value" style="font-size:0.7rem">${sys.gpu_name || 'N/A'}</span></div>
+                    <div class="metric-row"><span class="label">GPU Memory</span><span class="value">${sys.gpu_memory || 'N/A'}</span></div>
+                </div>
+            `;
+        }
+
+        // Run search (text or image) with advanced filters
+        async function runSearch() {
+            const mode = document.getElementById('search-mode').value;
+            const classFilter = document.getElementById('filter-class').value.trim();
+            const minConfidence = document.getElementById('filter-confidence').value.trim();
+
+            // Collect advanced filters
+            const filters = {
+                class_label: classFilter || null,
+                min_confidence: minConfidence || null,
+                min_width: document.getElementById('filter-min-width').value.trim() || null,
+                max_width: document.getElementById('filter-max-width').value.trim() || null,
+                min_aspect: document.getElementById('filter-min-aspect').value.trim() || null,
+                max_aspect: document.getElementById('filter-max-aspect').value.trim() || null,
+                time_start: document.getElementById('filter-time-start').value || null,
+                time_end: document.getElementById('filter-time-end').value || null,
+                has_track: document.getElementById('filter-tracked-only').checked || false,
+                near_object_id: document.getElementById('filter-near-object').value.trim() || null,
+                near_radius: document.getElementById('filter-near-radius').value.trim() || null
+            };
+
+            document.getElementById('search-results').innerHTML = '';
+            document.getElementById('search-empty').style.display = 'none';
+
+            try {
+                let payload;
+                if (mode === 'text') {
+                    const query = document.getElementById('search-text').value.trim();
+                    if (!query) {
+                        alert('Please enter a text query');
+                        return;
+                    }
+                    payload = {
+                        query_text: query,
+                        filters: filters
+                    };
+                } else if (mode === 'objects') {
+                    const file = document.getElementById('query_image').files[0];
+                    if (!file) {
+                        alert('Please upload a query image');
+                        return;
+                    }
+                    const formData = new FormData();
+                    formData.append('query_image', file);
+                    if (classFilter) formData.append('class_label', classFilter);
+                    if (minConfidence) formData.append('min_confidence', minConfidence);
+                    formData.append('limit', '30');
+
+                    const response = await fetch('/search_objects', { method: 'POST', body: formData });
+                    const result = await response.json();
+                    if (result.error) throw new Error(result.error);
+                    renderSearchResults(result.results || []);
+                    return;
+                } else {
+                    const file = document.getElementById('query_image').files[0];
+                    if (!file) {
+                        alert('Please upload a query image');
+                        return;
+                    }
+                    const formData = new FormData();
+                    formData.append('query_image', file);
+                    if (classFilter) formData.append('class_label', classFilter);
+                    if (minConfidence) formData.append('min_confidence', minConfidence);
+                    formData.append('limit', '30');
+
+                    const response = await fetch('/search_image', { method: 'POST', body: formData });
+                    const result = await response.json();
+                    if (result.error) throw new Error(result.error);
+                    renderSearchResults(result.results || []);
+                    return;
+                }
+
+                // Use advanced search endpoint
+                const response = await fetch('/search_advanced', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const result = await response.json();
+                if (result.error) throw new Error(result.error);
+                renderSearchResults(result.results || []);
+
+            } catch (error) {
+                document.getElementById('search-empty').style.display = 'block';
+                document.getElementById('search-empty').textContent = `Error: ${error.message}`;
+            }
+        }
+
+        function renderSearchResults(items) {
+            const container = document.getElementById('search-results');
+            if (!items || items.length === 0) {
+                document.getElementById('search-empty').style.display = 'block';
+                document.getElementById('search-empty').textContent = 'No results found.';
+                document.getElementById('geo-map').style.display = 'none';
+                return;
+            }
+
+            const html = items.map(item => {
+                const payload = item.payload || item;
+
+                // Frame-based results (from FRAMES_COLLECTION search) — has detected_objects array
+                if (item.detected_objects) {
+                    const thumbUrl = item.frame_thumb_url || item.frame_url || '';
+                    const objects = item.detected_objects || [];
+                    const objSummary = objects.length > 0
+                        ? objects.map(o => o['class'] || 'obj').join(', ')
+                        : 'no detections';
+                    const captionSnippet = item.caption ? item.caption.substring(0, 80) + (item.caption.length > 80 ? '...' : '') : '';
+                    const frameId = item.frame_id || '';
+                    return `
+                        <div class="result-card">
+                            ${thumbUrl ? `<img src="${thumbUrl}" alt="frame">` : ''}
+                            <div class="meta">
+                                <div>Score: <strong>${(item.score || 0).toFixed(3)}</strong></div>
+                                <div style="font-size:0.7rem; color:#60a5fa;">${objects.length} object${objects.length !== 1 ? 's' : ''}: ${objSummary}</div>
+                                ${captionSnippet ? `<div style="font-size:0.7rem; color:#9ca3af; margin-top:2px;">${captionSnippet}</div>` : ''}
+                                ${item.frame_url ? `<a href="#" data-original="${item.frame_url}" data-annotated="${item.annotated_frame_url || item.frame_url}" data-frame-id="${frameId}" onclick="openModalFromLink(event)">View frame</a>` : ''}
+                            </div>
+                        </div>
+                    `;
+                }
+
+                // Object crop-based results
+                const trackId = payload.track_id || '';
+                const geoLink = (item.object_lat && item.object_lon)
+                    ? `<a href="https://www.google.com/maps?q=${item.object_lat},${item.object_lon}&z=18" target="_blank" style="color:#10b981; font-size:0.7rem;">📍 Map</a>`
+                    : '';
+                const frameId = item.frame_id || '';
+                return `
+                    <div class="result-card">
+                        ${item.crop_thumb_url || item.crop_url ? `<img src="${item.crop_thumb_url || item.crop_url}" alt="crop">` : ''}
+                        <div class="meta">
+                            <div><strong>${item.class || payload.class_label || 'unknown'}</strong></div>
+                            ${trackId ? `<div class="track-id-badge">${trackId}</div>` : ''}
+                            <div>Conf: ${(item.confidence || payload.confidence || 0).toFixed(2)}</div>
+                            <div>Score: ${(item.score || 0).toFixed(3)}</div>
+                            ${geoLink}
+                            ${item.frame_url ? `<a href="#" data-original="${item.frame_url}" data-annotated="${item.annotated_frame_url || item.frame_url}" data-frame-id="${frameId}" onclick="openModalFromLink(event)">View annotated</a>` : ''}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            container.innerHTML = html;
+
+            // Show Leaflet map if any results have geo coordinates
+            showSearchResultsMap(items);
+        }
+
+        async function refreshStats() {
+            try {
+                const response = await fetch('/index_stats');
+                const stats = await response.json();
+                document.getElementById('stats-content').innerHTML = `
+                    <div class="stats-buttons">
+                        <button class="stats-button" onclick="loadFrames()">
+                            <span class="label">Frames</span>
+                            <span class="value">${stats.frames_indexed || 0}</span>
+                        </button>
+                        <button class="stats-button" onclick="loadObjects()">
+                            <span class="label">Objects</span>
+                            <span class="value">${stats.objects_indexed || 0}</span>
+                        </button>
+                        <button class="stats-button" onclick="toggleClasses()">
+                            <span class="label">Unique Classes</span>
+                            <span class="value">${stats.unique_classes || 0}</span>
+                        </button>
+                    </div>
+                `;
+            } catch (e) {
+                document.getElementById('stats-content').innerHTML = '<p class="placeholder">Stats unavailable</p>';
+            }
+        }
+
+        function sourceBadgeHtml(sourceType) {
+            if (sourceType === 'live_stream') return '<span class="source-badge live">LIVE</span>';
+            if (sourceType === 'uploaded_video') return '<span class="source-badge video">VIDEO</span>';
+            if (sourceType === 'uploaded_image') return '<span class="source-badge image">IMAGE</span>';
+            return '';
+        }
+
+        async function loadSources() {
+            try {
+                const resp = await fetch('/index_sources');
+                const data = await resp.json();
+                const select = document.getElementById('source-filter');
+                const current = select.value;
+                select.innerHTML = '<option value="">All Sources</option>' +
+                    (data.sources || []).map(s =>
+                        `<option value="${s.source_id}">${s.source_label || s.source_id} (${s.frame_count})</option>`
+                    ).join('');
+                select.value = current;
+            } catch (e) {}
+        }
+
+        async function loadFrames() {
+            try {
+                const response = await fetch('/index_frames');
+                const data = await response.json();
+                let frames = data.frames || [];
+                const sourceFilter = document.getElementById('source-filter').value;
+                if (sourceFilter) {
+                    frames = frames.filter(f => f.source_id === sourceFilter);
+                }
+                const grid = document.getElementById('frames-grid');
+                if (frames.length === 0) {
+                    document.getElementById('frames-empty').style.display = 'block';
+                    grid.innerHTML = '';
+                    return;
+                }
+                document.getElementById('frames-empty').style.display = 'none';
+                grid.innerHTML = frames.map(frame => `
+                    <div class="frame-card" style="position:relative;">
+                        <button onclick="deleteFrame('${frame.frame_id}')" style="position:absolute; top:4px; right:4px; background:rgba(239,68,68,0.8); border:none; color:#fff; width:20px; height:20px; border-radius:50%; cursor:pointer; font-size:0.7rem; z-index:2; line-height:1;" title="Delete frame">&times;</button>
+                        <img src="${frame.annotated_frame_thumb_url || frame.frame_thumb_url || frame.annotated_frame_url || frame.frame_url}" alt="frame" data-original="${frame.frame_url}" data-annotated="${frame.annotated_frame_url || frame.frame_url}" data-frame-id="${frame.frame_id}" onclick="openModal(this)">
+                        <div class="meta">
+                            ${sourceBadgeHtml(frame.source_type)}
+                            <div><strong>${frame.frame_id}</strong></div>
+                            ${frame.source_label ? `<div style="font-size:0.65rem; color:#888; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${frame.source_label}</div>` : ''}
+                            <div>Objects: ${frame.object_count}</div>
+                            ${frame.has_telemetry ? `<div style="font-size:0.65rem; color:#10b981;">📍 Georeferenced${frame.drone_model ? ' — ' + frame.drone_model : ''}</div>` : ''}
+                        </div>
+                    </div>
+                `).join('');
+                loadSources();
+            } catch (e) {
+                document.getElementById('frames-empty').style.display = 'block';
+                document.getElementById('frames-empty').textContent = 'Failed to load frames.';
+            }
+        }
+
+        async function toggleClasses() {
+            const panel = document.getElementById('class-panel');
+            const list = document.getElementById('class-list');
+            const thumbs = document.getElementById('class-thumbs');
+            const searchInput = document.getElementById('class-search');
+            if (panel.style.display === 'block') {
+                panel.style.display = 'none';
+                return;
+            }
+            try {
+                const response = await fetch('/index_classes');
+                const data = await response.json();
+                const classes = data.classes || [];
+                if (classes.length === 0) {
+                    list.innerHTML = '<p class="placeholder" style="padding:8px;">No classes</p>';
+                    thumbs.innerHTML = '';
+                } else {
+                    list.dataset.classes = JSON.stringify(classes);
+                    renderClassList(classes);
+                    thumbs.innerHTML = '<p class="placeholder" style="padding:8px;">Select a class to view crops.</p>';
+                }
+                panel.style.display = 'block';
+                searchInput.value = '';
+                searchInput.oninput = () => {
+                    const all = JSON.parse(list.dataset.classes || '[]');
+                    const query = searchInput.value.trim().toLowerCase();
+                    const filtered = all.filter(c => c.class.toLowerCase().includes(query));
+                    renderClassList(filtered);
+                };
+            } catch (e) {
+                list.innerHTML = '<p class="placeholder" style="padding:8px;">Failed to load classes</p>';
+                thumbs.innerHTML = '';
+                panel.style.display = 'block';
+            }
+        }
+
+        const selectedClasses = new Set();
+        const classCache = {};
+
+        function renderClassList(classes) {
+            const list = document.getElementById('class-list');
+            list.innerHTML = classes.map(c => `
+                <button class="stats-button" onclick="toggleClassSelection('${c.class}')">
+                    <span class="label">${c.class}</span>
+                    <span class="value">${c.count}</span>
+                </button>
+            `).join('');
+        }
+
+        async function toggleClassSelection(className) {
+            if (selectedClasses.has(className)) {
+                selectedClasses.delete(className);
+            } else {
+                selectedClasses.add(className);
+            }
+            await renderSelectedClasses();
+        }
+
+        async function loadObjectsByClass(className) {
+            try {
+                if (classCache[className]) {
+                    return classCache[className];
+                }
+                const response = await fetch(`/index_objects?limit=30&class_label=${encodeURIComponent(className)}`);
+                const data = await response.json();
+                const objects = data.objects || [];
+                classCache[className] = objects;
+                return objects;
+            } catch (e) {
+                return [];
+            }
+        }
+
+        async function renderSelectedClasses() {
+            const container = document.getElementById('class-thumbs');
+            if (selectedClasses.size === 0) {
+                container.innerHTML = '<p class="placeholder" style="padding:8px;">Select a class to view crops.</p>';
+                return;
+            }
+            let html = '';
+            for (const className of Array.from(selectedClasses)) {
+                const objects = await loadObjectsByClass(className);
+                html += `
+                    <div class="class-section">
+                        <h4>${className} (${objects.length})</h4>
+                        <div class="class-thumbs">
+                            ${objects.length ? objects.map(o => `
+                                <a href="#" data-original="${o.frame_url || ''}" data-annotated="${o.annotated_frame_url || o.frame_url || ''}" onclick="openModalFromLink(event)">
+                                    <img src="${o.crop_thumb_url || o.crop_url}" alt="${className}">
+                                </a>
+                            `).join('') : '<p class="placeholder" style="padding:8px;">No objects for this class.</p>'}
+                        </div>
+                    </div>
+                `;
+            }
+            container.innerHTML = html;
+        }
+
+        // Geo state: track current frame's telemetry for pixel-click-to-map
+        let _currentFrameTelemetry = null;
+        let _currentFrameId = null;
+
+        function _setupGeoClickHandlers(enable) {
+            // Add or remove crosshair cursor and click handlers on modal images
+            const origImg = document.getElementById('modal-original');
+            const annotImg = document.getElementById('modal-annotated');
+            const hint = document.getElementById('geo-click-hint');
+            origImg.onclick = null;
+            annotImg.onclick = null;
+            origImg.classList.remove('geo-clickable');
+            annotImg.classList.remove('geo-clickable');
+            if (hint) hint.style.display = 'none';
+            if (enable) {
+                origImg.classList.add('geo-clickable');
+                annotImg.classList.add('geo-clickable');
+                origImg.onclick = onFrameImageClick;
+                annotImg.onclick = onFrameImageClick;
+                if (hint) hint.style.display = 'block';
+            }
+        }
+
+        function openModal(imgEl) {
+            const original = imgEl.dataset.original || '';
+            const annotated = imgEl.dataset.annotated || '';
+            const frameId = imgEl.dataset.frameId || '';
+            _currentFrameId = frameId;
+            _currentFrameTelemetry = null;
+            document.getElementById('modal-original').src = original || annotated;
+            document.getElementById('modal-annotated').src = annotated || original;
+            document.getElementById('modal-original-link').href = original || annotated || '#';
+            document.getElementById('modal-annotated-link').href = annotated || original || '#';
+            _setupGeoClickHandlers(false);
+            document.getElementById('frame-modal').classList.add('active');
+            if (frameId) {
+                loadFrameDetail(frameId);
+            } else {
+                document.getElementById('frame-detail-panel').style.display = 'none';
+            }
+        }
+
+        function openModalFromLink(event) {
+            event.preventDefault();
+            const link = event.currentTarget;
+            const original = link.dataset.original || '';
+            const annotated = link.dataset.annotated || '';
+            const frameId = link.dataset.frameId || '';
+            _currentFrameId = frameId;
+            _currentFrameTelemetry = null;
+            document.getElementById('modal-original').src = original || annotated;
+            document.getElementById('modal-annotated').src = annotated || original;
+            document.getElementById('modal-original-link').href = original || annotated || '#';
+            document.getElementById('modal-annotated-link').href = annotated || original || '#';
+            _setupGeoClickHandlers(false);
+            document.getElementById('frame-modal').classList.add('active');
+            if (frameId) {
+                loadFrameDetail(frameId);
+            } else {
+                document.getElementById('frame-detail-panel').style.display = 'none';
+            }
+        }
+
+        function closeModal() {
+            _currentFrameTelemetry = null;
+            _currentFrameId = null;
+            _setupGeoClickHandlers(false);
+            document.getElementById('frame-modal').classList.remove('active');
+        }
+
+        async function loadFrameDetail(frameId) {
+            const panel = document.getElementById('frame-detail-panel');
+            panel.style.display = 'block';
+            document.getElementById('detail-caption').textContent = 'Loading...';
+            document.getElementById('detail-frame-ocr').textContent = '';
+            document.getElementById('detail-objects').innerHTML = '';
+            document.getElementById('detail-tags').innerHTML = '';
+            document.getElementById('detail-obj-count').textContent = '...';
+
+            try {
+                const resp = await fetch(`/frame_detail/${frameId}`);
+                const data = await resp.json();
+                if (data.error) {
+                    document.getElementById('detail-caption').textContent = `Error: ${data.error}`;
+                    return;
+                }
+
+                // Caption
+                document.getElementById('detail-caption').textContent = data.caption || 'No caption generated';
+
+                // Tags
+                const tags = data.tags || [];
+                document.getElementById('detail-tags').innerHTML = tags.map(t =>
+                    `<span style="display:inline-block; background:rgba(96,165,250,0.2); color:#60a5fa; padding:2px 8px; border-radius:12px; font-size:0.75rem; margin:2px;">${t}</span>`
+                ).join('');
+
+                // Frame-level OCR
+                const frameOcr = data.frame_ocr || [];
+                if (frameOcr.length > 0) {
+                    document.getElementById('detail-frame-ocr').innerHTML = frameOcr.map(o =>
+                        `<div style="padding:3px 0; border-bottom:1px solid rgba(255,255,255,0.05);"><code>${o.text || o}</code> <span style="color:#888; font-size:0.7rem;">${o.confidence ? '(' + (o.confidence * 100).toFixed(0) + '%)' : ''}</span></div>`
+                    ).join('');
+                } else {
+                    document.getElementById('detail-frame-ocr').textContent = 'No OCR text detected';
+                }
+
+                // Objects
+                const objects = data.objects || [];
+                document.getElementById('detail-obj-count').textContent = objects.length;
+                if (objects.length > 0) {
+                    document.getElementById('detail-objects').innerHTML = objects.map(obj => {
+                        const ocrHtml = (obj.ocr || []).length > 0
+                            ? `<div style="font-size:0.7rem; color:#f59e0b; margin-top:4px;">OCR: ${obj.ocr.map(o => o.text || o).join(', ')}</div>`
+                            : '';
+                        const lpHtml = (obj.license_plates || []).length > 0
+                            ? `<div style="font-size:0.7rem; color:#10b981; margin-top:2px;">Plate: ${obj.license_plates.map(p => p.text || p).join(', ')}</div>`
+                            : '';
+                        const geoHtml = (obj.object_lat && obj.object_lon)
+                            ? `<div style="font-size:0.7rem; color:#10b981; margin-top:2px;"><a href="https://www.google.com/maps?q=${obj.object_lat},${obj.object_lon}&z=18" target="_blank" style="color:#10b981;">📍 ${obj.object_lat.toFixed(6)}, ${obj.object_lon.toFixed(6)}</a></div>`
+                            : '';
+                        return `
+                            <div style="background:rgba(255,255,255,0.05); border-radius:8px; padding:8px; display:flex; gap:8px; align-items:flex-start;">
+                                ${obj.crop_thumb_url || obj.crop_url ? `<img src="${obj.crop_thumb_url || obj.crop_url}" style="width:60px; height:60px; object-fit:cover; border-radius:6px;">` : ''}
+                                <div style="flex:1; min-width:0;">
+                                    <div style="font-weight:600; color:#fff; font-size:0.85rem;">${obj.class}</div>
+                                    <div style="font-size:0.75rem; color:#aaa;">Conf: ${(obj.confidence || 0).toFixed(2)}</div>
+                                    ${ocrHtml}${lpHtml}${geoHtml}
+                                </div>
+                            </div>
+                        `;
+                    }).join('');
+                } else {
+                    document.getElementById('detail-objects').innerHTML = '<div style="color:#888; padding:8px;">No objects detected</div>';
+                }
+
+                // Enable geo pixel-click if frame has telemetry
+                if (data.has_telemetry && data.telemetry) {
+                    _currentFrameTelemetry = data.telemetry;
+                    _setupGeoClickHandlers(true);
+                    // Show geo info banner
+                    const telem = data.telemetry;
+                    const geoInfoEl = document.getElementById('detail-geo-info');
+                    if (geoInfoEl) {
+                        geoInfoEl.style.display = 'block';
+                        geoInfoEl.innerHTML = `
+                            <span style="color:#10b981; font-weight:600;">Georeferenced</span> &mdash;
+                            ${telem.drone_model || ''} | ${telem.latitude.toFixed(6)}, ${telem.longitude.toFixed(6)} | Alt: ${telem.elevation}m |
+                            <span style="color:#aaa;">Click on the image above to open any pixel's location in Google Maps</span>
+                        `;
+                    }
+                } else {
+                    _setupGeoClickHandlers(false);
+                    const geoInfoEl = document.getElementById('detail-geo-info');
+                    if (geoInfoEl) geoInfoEl.style.display = 'none';
+                }
+
+            } catch (e) {
+                document.getElementById('detail-caption').textContent = `Failed to load: ${e.message}`;
+            }
+        }
+
+        // ==================== GEOREFERENCING HELPERS ====================
+        function toggleGeoPanel() {
+            const fields = document.getElementById('geo-fields');
+            fields.style.display = fields.style.display === 'none' ? 'block' : 'none';
+        }
+
+        function onDroneModelChange() {
+            const model = document.getElementById('geo-drone-model').value;
+            const inputs = document.querySelectorAll('#geo-fields input');
+            inputs.forEach(inp => inp.disabled = !model);
+            if (model && model.includes('Thermal')) {
+                document.getElementById('geo-zoom').value = '1.0';
+                document.getElementById('geo-zoom').disabled = true;
+            }
+        }
+
+        // Click handler for frame images in modal — opens Google Maps at clicked pixel's lat/lon
+        async function onFrameImageClick(event) {
+            if (!_currentFrameId || !_currentFrameTelemetry) return;
+
+            const img = event.target;
+            const rect = img.getBoundingClientRect();
+            // Convert click position to original image pixel coordinates
+            const scaleX = img.naturalWidth / rect.width;
+            const scaleY = img.naturalHeight / rect.height;
+            const u = (event.clientX - rect.left) * scaleX;
+            const v = (event.clientY - rect.top) * scaleY;
+
+            try {
+                const resp = await fetch('/pixel_to_latlon', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({ frame_id: _currentFrameId, u: u, v: v })
+                });
+                const data = await resp.json();
+                if (data.error) {
+                    alert('Georef error: ' + data.error);
+                    return;
+                }
+                // Open Google Maps at the computed lat/lon
+                const gmapsUrl = `https://www.google.com/maps?q=${data.lat},${data.lon}&z=18`;
+                window.open(gmapsUrl, '_blank');
+            } catch (e) {
+                alert('Failed to compute location: ' + e.message);
+            }
+        }
+
+        // Leaflet map instance for search results
+        let _searchMap = null;
+        let _searchMarkers = [];
+
+        function showSearchResultsMap(items) {
+            const mapDiv = document.getElementById('geo-map');
+            const geoItems = items.filter(it => it.object_lat && it.object_lon);
+            if (geoItems.length === 0) {
+                mapDiv.style.display = 'none';
+                return;
+            }
+            mapDiv.style.display = 'block';
+
+            if (!_searchMap) {
+                _searchMap = L.map('geo-map').setView([0, 0], 2);
+                L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                    attribution: '&copy; OpenStreetMap',
+                    maxZoom: 22
+                }).addTo(_searchMap);
+            }
+
+            // Clear old markers
+            _searchMarkers.forEach(m => _searchMap.removeLayer(m));
+            _searchMarkers = [];
+
+            const bounds = L.latLngBounds();
+            geoItems.forEach(item => {
+                const lat = item.object_lat;
+                const lon = item.object_lon;
+                const marker = L.marker([lat, lon]).addTo(_searchMap);
+                const cropImg = item.crop_thumb_url || item.crop_url || '';
+                const popupHtml = `
+                    <div style="min-width:160px;">
+                        ${cropImg ? `<img src="${cropImg}" style="width:100%; max-height:120px; object-fit:contain; border-radius:4px; margin-bottom:6px;">` : ''}
+                        <div><strong>${item.class || 'object'}</strong></div>
+                        <div>Conf: ${(item.confidence || 0).toFixed(2)} | Score: ${(item.score || 0).toFixed(3)}</div>
+                        <div style="font-size:0.8em; color:#666;">${lat.toFixed(6)}, ${lon.toFixed(6)}</div>
+                        ${item.drone_model ? `<div style="font-size:0.8em; color:#888;">${item.drone_model}</div>` : ''}
+                        ${item.frame_url ? `<a href="${item.frame_url}" target="_blank">Full frame</a>` : ''}
+                        <br><a href="https://www.google.com/maps?q=${lat},${lon}&z=18" target="_blank">Open in Google Maps</a>
+                    </div>
+                `;
+                marker.bindPopup(popupHtml);
+                bounds.extend([lat, lon]);
+                _searchMarkers.push(marker);
+            });
+
+            if (_searchMarkers.length > 0) {
+                _searchMap.fitBounds(bounds.pad(0.2));
+            }
+            // Force Leaflet to recalculate tile sizes after display change
+            setTimeout(() => _searchMap.invalidateSize(), 200);
+        }
+
+        // ==================== DETECTION MODE HELPERS ====================
+        function updateIndexDetMode() {
+            const mode = document.getElementById('index-det-mode').value;
+            document.getElementById('index-text-fields').style.display = mode === 'text' ? 'block' : 'none';
+            document.getElementById('index-visual-fields').style.display = mode === 'visual' ? 'block' : 'none';
+        }
+
+        function updateVideoDetMode() {
+            const mode = document.getElementById('video-det-mode').value;
+            document.getElementById('video-text-fields').style.display = mode === 'text' ? 'block' : 'none';
+            document.getElementById('video-visual-fields').style.display = mode === 'visual' ? 'block' : 'none';
+        }
+
+        function updateLiveDetMode() {
+            const mode = document.getElementById('live-det-mode').value;
+            document.getElementById('live-text-fields').style.display = mode === 'text' ? 'block' : 'none';
+            document.getElementById('live-visual-fields').style.display = mode === 'visual' ? 'block' : 'none';
+        }
+
+        // ==================== LIVE STREAM ====================
+        let liveStreamInterval = null;
+        let liveRules = [];
+
+        async function startLiveStream() {
+            const streamUrl = document.getElementById('live-stream-url').value.trim();
+            const fps = document.getElementById('live-fps').value;
+            const confThres = document.getElementById('live-conf').value;
+
+            if (!streamUrl) {
+                alert('Please enter a stream URL');
+                return;
+            }
+
+            document.getElementById('live-start-btn').disabled = true;
+            updateLiveStatus(true, 'Connecting...');
+
+            try {
+                const liveDetMode = document.getElementById('live-det-mode').value;
+                const livePayload = {
+                    stream_url: streamUrl,
+                    fps: parseFloat(fps),
+                    conf_thres: parseFloat(confThres),
+                    rules: liveRules,
+                    detection_mode: liveDetMode
+                };
+                if (liveDetMode === 'text') {
+                    livePayload.text_classes = document.getElementById('live-text-classes').value;
+                } else if (liveDetMode === 'visual') {
+                    livePayload.visual_class = document.getElementById('live-visual-class').value || 'object';
+                }
+
+                const response = await fetch('/live/start', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(livePayload)
+                });
+
+                const result = await response.json();
+                if (result.success) {
+                    document.getElementById('live-start-btn').disabled = true;
+                    document.getElementById('live-stop-btn').disabled = false;
+                    updateLiveStatus(true);
+
+                    // Clear previous session events
+                    const eventsContainer = document.getElementById('live-events-container');
+                    if (eventsContainer) eventsContainer.innerHTML = '';
+                    const eventCount = document.getElementById('live-event-count');
+                    if (eventCount) eventCount.textContent = '0';
+
+                    // Show live feed
+                    document.getElementById('live-feed-container').style.display = 'block';
+                    document.getElementById('live-feed-img').src = '/live/feed?' + Date.now();
+
+                    // Start polling for events
+                    liveStreamInterval = setInterval(() => { loadLiveEvents(); loadLiveIndexedFrames(); }, 2000);
+                } else {
+                    document.getElementById('live-start-btn').disabled = false;
+                    updateLiveStatus(false);
+                    alert('Failed to start stream: ' + (result.error || 'Unknown error'));
+                }
+            } catch (error) {
+                document.getElementById('live-start-btn').disabled = false;
+                updateLiveStatus(false);
+                alert('Error starting stream: ' + error.message);
+            }
+        }
+
+        async function stopLiveStream() {
+            try {
+                const response = await fetch('/live/stop', { method: 'POST' });
+                const result = await response.json();
+
+                document.getElementById('live-start-btn').disabled = false;
+                document.getElementById('live-stop-btn').disabled = true;
+                updateLiveStatus(false);
+
+                // Hide live feed
+                document.getElementById('live-feed-img').src = '';
+                document.getElementById('live-feed-container').style.display = 'none';
+
+                if (liveStreamInterval) {
+                    clearInterval(liveStreamInterval);
+                    liveStreamInterval = null;
+                }
+                liveRules = [];
+            } catch (error) {
+                alert('Error stopping stream: ' + error.message);
+            }
+        }
+
+        function updateLiveStatus(isActive, statusText) {
+            const display = document.getElementById('live-status-display');
+            const label = statusText || (isActive ? 'Running' : 'Stopped');
+            display.innerHTML = isActive ?
+                `<span class="live-status active"><span class="live-status-dot"></span>${label}</span>` :
+                `<span class="live-status inactive"><span class="live-status-dot"></span>${label}</span>`;
+        }
+
+        async function loadLiveEvents() {
+            try {
+                const response = await fetch('/live/events');
+                const data = await response.json();
+                const events = data.events || [];
+
+                document.getElementById('live-event-count').textContent = events.length;
+
+                if (events.length === 0) {
+                    document.getElementById('live-events-container').innerHTML =
+                        '<p class="placeholder">No events yet</p>';
+                    return;
+                }
+
+                const html = events.slice(-50).reverse().map(event => `
+                    <div class="event-card">
+                        <div class="event-time">${new Date(event.timestamp).toLocaleTimeString()}</div>
+                        <div class="event-rules">${event.rules.map(r => r.message).join(', ')}</div>
+                        <div class="event-detections">
+                            Detected: ${event.detections.map(d => d.class).join(', ')}
+                        </div>
+                    </div>
+                `).join('');
+
+                document.getElementById('live-events-container').innerHTML = html;
+            } catch (error) {
+                console.error('Failed to load events:', error);
+            }
+        }
+
+        async function loadLiveIndexedFrames() {
+            try {
+                const response = await fetch('/live/indexed_frames');
+                const data = await response.json();
+                const frames = data.frames || [];
+
+                document.getElementById('live-frame-count').textContent = frames.length;
+
+                if (frames.length === 0) {
+                    document.getElementById('live-indexed-frames').innerHTML =
+                        '<p style="color: #888; font-size: 0.85rem;">Frames will appear here as they are indexed.</p>';
+                    return;
+                }
+
+                document.getElementById('live-indexed-frames').innerHTML = frames.map(frame => `
+                    <div class="frame-card" style="position:relative;">
+                        <img src="${frame.annotated_frame_thumb_url || frame.frame_thumb_url || frame.annotated_frame_url || frame.frame_url}" alt="frame" data-original="${frame.frame_url}" data-annotated="${frame.annotated_frame_url || frame.frame_url}" data-frame-id="${frame.frame_id}" onclick="openModal(this)">
+                        <div class="meta">
+                            <div>Objects: ${frame.object_count}</div>
+                            <div style="font-size:0.65rem; color:#888;">${new Date(frame.created_at).toLocaleTimeString()}</div>
+                        </div>
+                    </div>
+                `).join('');
+            } catch (error) {
+                console.error('Failed to load indexed frames:', error);
+            }
+        }
+
+        // ==================== TRACKING ====================
+        let _allTracksCache = {};  // cache loaded tracks for filtering
+        let _activeTrackId = null;
+
+        async function loadTrackingSources() {
+            try {
+                const response = await fetch('/tracking_sources');
+                const data = await response.json();
+                const select = document.getElementById('track-source-select');
+                select.innerHTML = '<option value="">-- Select source --</option>';
+                const sources = data.sources || [];
+                if (sources.length === 0) {
+                    document.getElementById('track-empty-state').style.display = 'block';
+                    document.getElementById('track-canvas-container').style.display = 'none';
+                    document.getElementById('track-summary').innerHTML = '';
+                    document.getElementById('tracks-list').innerHTML = '';
+                    return;
+                }
+                sources.forEach(src => {
+                    const opt = document.createElement('option');
+                    opt.value = src.key;
+                    opt.textContent = `${src.label || src.key} (${src.track_count} tracks)`;
+                    select.appendChild(opt);
+                });
+                // Auto-select first source if only one
+                if (sources.length === 1) {
+                    select.value = sources[0].key;
+                    onTrackSourceChange();
+                }
+            } catch (error) {
+                console.error('Failed to load tracking sources:', error);
+            }
+        }
+
+        function onTrackSourceChange() {
+            const key = document.getElementById('track-source-select').value;
+            if (key) {
+                loadVideoTracks(key);
+            }
+        }
+
+        async function loadTracks() {
+            let trackId = document.getElementById('track-id-filter').value.trim();
+            const sourceKey = document.getElementById('track-source-select').value;
+            if (trackId) {
+                // Normalize: "T32" or "t32" → "track_32"
+                const m = trackId.match(/^[Tt](\d+)$/);
+                if (m) trackId = 'track_' + m[1];
+                if (!trackId.startsWith('track_')) trackId = 'track_' + trackId;
+                await loadTrackHistory(trackId);
+            } else if (sourceKey) {
+                await loadVideoTracks(sourceKey);
+            } else {
+                alert('Please select a source or enter a track ID');
+            }
+        }
+
+        function filterTracksByClass() {
+            const cls = document.getElementById('track-class-filter').value;
+            renderTrackList(_allTracksCache, cls);
+        }
+
+        async function loadVideoTracks(videoPath) {
+            try {
+                // Strip leading "/" to avoid double-slash in URL
+                const cleanPath = videoPath.startsWith('/') ? videoPath.slice(1) : videoPath;
+                const response = await fetch(`/tracks/${cleanPath}`);
+                const data = await response.json();
+
+                if (!data.success) {
+                    document.getElementById('tracks-list').innerHTML = '<p class="placeholder">No tracking data for this source</p>';
+                    document.getElementById('track-summary').innerHTML = '';
+                    return;
+                }
+
+                const tracks = data.tracks || {};
+                _allTracksCache = tracks;
+                _activeTrackId = null;
+
+                // Populate class filter
+                const classes = [...new Set(Object.values(tracks).map(t => t.class))].sort();
+                const classSelect = document.getElementById('track-class-filter');
+                classSelect.innerHTML = '<option value="">All Classes</option>';
+                classes.forEach(c => {
+                    const opt = document.createElement('option');
+                    opt.value = c;
+                    opt.textContent = c;
+                    classSelect.appendChild(opt);
+                });
+
+                // Show summary
+                const totalTracks = Object.keys(tracks).length;
+                const classCounts = {};
+                Object.values(tracks).forEach(t => { classCounts[t.class] = (classCounts[t.class] || 0) + 1; });
+                const summaryHtml = `
+                    <div style="padding:8px; background:rgba(124,58,237,0.15); border-radius:8px; font-size:0.85em;">
+                        <strong>${totalTracks} tracks</strong> across <strong>${classes.length} classes</strong>
+                        <div style="margin-top:6px; display:flex; flex-wrap:wrap; gap:4px;">
+                            ${Object.entries(classCounts).sort((a,b) => b[1]-a[1]).map(([c, n]) =>
+                                `<span style="background:rgba(0,212,255,0.2); padding:2px 6px; border-radius:4px; font-size:0.85em;">${c}: ${n}</span>`
+                            ).join('')}
+                        </div>
+                    </div>`;
+                document.getElementById('track-summary').innerHTML = summaryHtml;
+
+                // Show canvas, hide empty state
+                document.getElementById('track-empty-state').style.display = 'none';
+                document.getElementById('track-canvas-container').style.display = 'block';
+
+                renderTrackList(tracks, '');
+            } catch (error) {
+                document.getElementById('tracks-list').innerHTML = '<p class="placeholder">Error: ' + error.message + '</p>';
+            }
+        }
+
+        function renderTrackList(tracks, classFilter) {
+            const entries = Object.entries(tracks)
+                .filter(([id, info]) => !classFilter || info.class === classFilter)
+                .sort((a, b) => b[1].length - a[1].length);  // sort by point count desc
+
+            if (entries.length === 0) {
+                document.getElementById('tracks-list').innerHTML = '<p class="placeholder">No tracks matching filter</p>';
+                return;
+            }
+
+            const html = entries.map(([id, info]) => {
+                const duration = info.last_seen - info.first_seen;
+                const isActive = id === _activeTrackId;
+                return `
+                <div class="result-card" style="cursor:pointer; margin-bottom:8px; ${isActive ? 'border:1px solid #00d4ff; background:rgba(0,212,255,0.1);' : ''}" onclick="selectTrack('${id}')">
+                    <div style="padding:10px;">
+                        <div style="display:flex; justify-content:space-between; align-items:center;">
+                            <div class="track-id-badge">${id.replace('track_', 'T')}</div>
+                            <span style="color:#ccc; font-size:0.85em;">${info.class}</span>
+                        </div>
+                        <div class="meta" style="margin-top:4px; font-size:0.8em;">
+                            Frames: ${info.first_seen} - ${info.last_seen} (${duration} span) &middot; ${info.length} pts
+                        </div>
+                    </div>
+                </div>`;
+            }).join('');
+
+            document.getElementById('tracks-list').innerHTML = html;
+        }
+
+        async function selectTrack(trackId) {
+            _activeTrackId = trackId;
+            // Re-render list to highlight active
+            const cls = document.getElementById('track-class-filter').value;
+            renderTrackList(_allTracksCache, cls);
+            await loadTrackHistory(trackId);
+        }
+
+        async function loadTrackHistory(trackId) {
+            try {
+                const response = await fetch(`/track_history/${trackId}`);
+                const data = await response.json();
+
+                if (!data.success) {
+                    alert('Track not found');
+                    return;
+                }
+
+                // Show canvas, hide empty state
+                document.getElementById('track-empty-state').style.display = 'none';
+                document.getElementById('track-canvas-container').style.display = 'block';
+
+                visualizeTrack(data.history);
+
+                const h = data.history;
+                const firstConf = h.length > 0 ? h[0].confidence.toFixed(2) : '?';
+                const avgConf = h.length > 0 ? (h.reduce((s, p) => s + p.confidence, 0) / h.length).toFixed(2) : '?';
+                document.getElementById('track-info-display').innerHTML = `
+                    <div class="track-info" style="margin-top:10px; padding:12px; background:rgba(0,212,255,0.1); border-radius:8px;">
+                        <div style="display:flex; gap:20px; flex-wrap:wrap; font-size:0.9em;">
+                            <div><strong>Track:</strong> ${trackId}</div>
+                            <div><strong>Points:</strong> ${h.length}</div>
+                            <div><strong>Avg Conf:</strong> ${avgConf}</div>
+                            <div><strong>Source:</strong> ${data.video_path ? data.video_path.split('/').pop() : '?'}</div>
+                        </div>
+                    </div>
+                `;
+            } catch (error) {
+                alert('Error loading track history: ' + error.message);
+            }
+        }
+
+        function visualizeTrack(history) {
+            const canvas = document.getElementById('track-canvas');
+            const ctx = canvas.getContext('2d');
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            if (history.length === 0) return;
+
+            // Find bounding region to scale coordinates to canvas
+            let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+            history.forEach(h => {
+                const cx = (h.bbox[0] + h.bbox[2]) / 2;
+                const cy = (h.bbox[1] + h.bbox[3]) / 2;
+                minX = Math.min(minX, cx); minY = Math.min(minY, cy);
+                maxX = Math.max(maxX, cx); maxY = Math.max(maxY, cy);
+            });
+
+            const pad = 40;
+            const rangeX = maxX - minX || 1;
+            const rangeY = maxY - minY || 1;
+            const scaleX = (canvas.width - 2 * pad) / rangeX;
+            const scaleY = (canvas.height - 2 * pad) / rangeY;
+            const scale = Math.min(scaleX, scaleY);
+
+            function toCanvas(bbox) {
+                const cx = (bbox[0] + bbox[2]) / 2;
+                const cy = (bbox[1] + bbox[3]) / 2;
+                return [pad + (cx - minX) * scale, pad + (cy - minY) * scale];
+            }
+
+            // Draw grid
+            ctx.strokeStyle = 'rgba(255,255,255,0.05)';
+            ctx.lineWidth = 1;
+            for (let x = pad; x <= canvas.width - pad; x += 40) {
+                ctx.beginPath(); ctx.moveTo(x, pad); ctx.lineTo(x, canvas.height - pad); ctx.stroke();
+            }
+            for (let y = pad; y <= canvas.height - pad; y += 40) {
+                ctx.beginPath(); ctx.moveTo(pad, y); ctx.lineTo(canvas.width - pad, y); ctx.stroke();
+            }
+
+            // Draw path
+            ctx.strokeStyle = '#00d4ff';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            history.forEach((h, i) => {
+                const [cx, cy] = toCanvas(h.bbox);
+                if (i === 0) ctx.moveTo(cx, cy);
+                else ctx.lineTo(cx, cy);
+            });
+            ctx.stroke();
+
+            // Draw markers
+            history.forEach((h, i) => {
+                const [cx, cy] = toCanvas(h.bbox);
+                if (i === 0) {
+                    ctx.fillStyle = '#10b981';
+                    ctx.beginPath(); ctx.arc(cx, cy, 7, 0, 2 * Math.PI); ctx.fill();
+                    ctx.fillStyle = '#fff'; ctx.font = '10px sans-serif';
+                    ctx.fillText('S', cx - 3, cy + 3);
+                } else if (i === history.length - 1) {
+                    ctx.fillStyle = '#ef4444';
+                    ctx.beginPath(); ctx.arc(cx, cy, 7, 0, 2 * Math.PI); ctx.fill();
+                    ctx.fillStyle = '#fff'; ctx.font = '10px sans-serif';
+                    ctx.fillText('E', cx - 3, cy + 3);
+                } else {
+                    ctx.fillStyle = '#00d4ff';
+                    ctx.beginPath(); ctx.arc(cx, cy, 3, 0, 2 * Math.PI); ctx.fill();
+                }
+            });
+
+            // Draw frame index labels at start and end
+            if (history.length > 0) {
+                const [sx, sy] = toCanvas(history[0].bbox);
+                const [ex, ey] = toCanvas(history[history.length - 1].bbox);
+                ctx.fillStyle = 'rgba(255,255,255,0.6)';
+                ctx.font = '9px sans-serif';
+                ctx.fillText(`F${history[0].frame_idx}`, sx + 10, sy - 2);
+                if (history.length > 1) ctx.fillText(`F${history[history.length-1].frame_idx}`, ex + 10, ey - 2);
+            }
+        }
+
+        // ==================== RULES BUILDER ====================
+        function openRuleBuilder() {
+            document.getElementById('rule-builder-modal').classList.add('active');
+            updateRuleFields();
+        }
+
+        function closeRuleBuilder() {
+            document.getElementById('rule-builder-modal').classList.remove('active');
+        }
+
+        function updateRuleFields() {
+            const type = document.getElementById('rule-type').value;
+            const container = document.getElementById('rule-fields-container');
+
+            let html = '';
+
+            if (type === 'no_people') {
+                html = `
+                    <div class="rule-field">
+                        <label>Class Name</label>
+                        <input type="text" id="rule-class" value="person" placeholder="Class to check">
+                    </div>
+                `;
+            } else if (type === 'all_of' || type === 'any_of') {
+                html = `
+                    <div class="rule-field">
+                        <label>Classes (comma-separated)</label>
+                        <input type="text" id="rule-classes" placeholder="person, ladder, tool">
+                    </div>
+                `;
+            } else if (type === 'temporal') {
+                html = `
+                    <div class="rule-field">
+                        <label>Duration (seconds)</label>
+                        <input type="number" id="rule-duration" value="10" placeholder="10">
+                    </div>
+                    <div class="rule-field">
+                        <label>Class Name (optional)</label>
+                        <input type="text" id="rule-class" placeholder="Leave empty for any class">
+                    </div>
+                `;
+            } else if (type === 'proximity') {
+                html = `
+                    <div class="rule-field">
+                        <label>Class 1</label>
+                        <input type="text" id="rule-class1" placeholder="person">
+                    </div>
+                    <div class="rule-field">
+                        <label>Class 2</label>
+                        <input type="text" id="rule-class2" placeholder="vehicle">
+                    </div>
+                    <div class="rule-field">
+                        <label>Max Distance (pixels)</label>
+                        <input type="number" id="rule-distance" value="100" placeholder="100">
+                    </div>
+                `;
+            } else if (type === 'count') {
+                html = `
+                    <div class="rule-field">
+                        <label>Class Name (optional)</label>
+                        <input type="text" id="rule-class" placeholder="Leave empty for any class">
+                    </div>
+                    <div class="rule-field">
+                        <label>Min Count</label>
+                        <input type="number" id="rule-min-count" value="1" placeholder="1">
+                    </div>
+                    <div class="rule-field">
+                        <label>Max Count (optional)</label>
+                        <input type="number" id="rule-max-count" placeholder="Leave empty for no limit">
+                    </div>
+                `;
+            }
+
+            container.innerHTML = html;
+        }
+
+        function saveRule() {
+            const type = document.getElementById('rule-type').value;
+            const message = document.getElementById('rule-message').value.trim();
+
+            const rule = { type: type };
+
+            if (message) rule.message = message;
+
+            // Extract fields based on type
+            if (type === 'no_people') {
+                rule.class_name = document.getElementById('rule-class').value.trim();
+            } else if (type === 'all_of' || type === 'any_of') {
+                const classes = document.getElementById('rule-classes').value.split(',').map(c => c.trim());
+                rule.classes = classes;
+            } else if (type === 'temporal') {
+                rule.duration_seconds = parseInt(document.getElementById('rule-duration').value);
+                const className = document.getElementById('rule-class').value.trim();
+                if (className) rule.class_name = className;
+            } else if (type === 'proximity') {
+                rule.class1 = document.getElementById('rule-class1').value.trim();
+                rule.class2 = document.getElementById('rule-class2').value.trim();
+                rule.max_distance = parseInt(document.getElementById('rule-distance').value);
+            } else if (type === 'count') {
+                const className = document.getElementById('rule-class').value.trim();
+                if (className) rule.class_name = className;
+                rule.min_count = parseInt(document.getElementById('rule-min-count').value);
+                const maxCount = document.getElementById('rule-max-count').value.trim();
+                if (maxCount) rule.max_count = parseInt(maxCount);
+            }
+
+            liveRules.push(rule);
+            renderLiveRules();
+            closeRuleBuilder();
+        }
+
+        function renderLiveRules() {
+            const container = document.getElementById('live-rules-list');
+            if (liveRules.length === 0) {
+                container.innerHTML = '<p class="placeholder" style="padding:8px;">No rules defined</p>';
+                return;
+            }
+
+            const html = liveRules.map((rule, idx) => `
+                <div class="rule-list-item">
+                    <div>
+                        <div class="rule-type">${rule.type}</div>
+                        <div class="rule-message">${rule.message || 'Default message'}</div>
+                    </div>
+                    <button class="btn-small btn-delete" onclick="deleteLiveRule(${idx})">Remove</button>
+                </div>
+            `).join('');
+            container.innerHTML = html;
+        }
+
+        function deleteLiveRule(idx) {
+            liveRules.splice(idx, 1);
+            renderLiveRules();
+        }
+
+        // ==================== DATA MANAGEMENT ====================
+        function openCleanAllModal() {
+            document.getElementById('clean-all-confirm').value = '';
+            document.getElementById('clean-all-modal').classList.add('active');
+        }
+
+        function closeCleanAllModal() {
+            document.getElementById('clean-all-modal').classList.remove('active');
+        }
+
+        async function cleanAllData() {
+            const confirm = document.getElementById('clean-all-confirm').value.trim();
+            if (confirm !== 'DELETE') {
+                alert('Please type DELETE to confirm');
+                return;
+            }
+            document.getElementById('clean-all-btn').disabled = true;
+            try {
+                const resp = await fetch('/cleanup_index', { method: 'POST' });
+                const result = await resp.json();
+                if (result.success) {
+                    closeCleanAllModal();
+                    refreshStats();
+                    loadFrames();
+                    loadSourceGroups();
+                    alert('All data cleaned successfully.');
+                } else {
+                    alert('Cleanup failed: ' + (result.error || 'Unknown error'));
+                }
+            } catch (e) {
+                alert('Error: ' + e.message);
+            } finally {
+                document.getElementById('clean-all-btn').disabled = false;
+            }
+        }
+
+        async function deleteSource(sourceId) {
+            if (!window.confirm('Delete all frames from this source?')) return;
+            try {
+                const resp = await fetch(`/delete_source/${encodeURIComponent(sourceId)}`, { method: 'DELETE' });
+                const result = await resp.json();
+                if (result.success) {
+                    refreshStats();
+                    loadFrames();
+                    loadSourceGroups();
+                } else {
+                    alert('Delete failed: ' + (result.error || 'Unknown error'));
+                }
+            } catch (e) {
+                alert('Error: ' + e.message);
+            }
+        }
+
+        async function deleteFrame(frameId) {
+            if (!window.confirm('Delete this frame and its objects?')) return;
+            try {
+                const resp = await fetch(`/delete_frame/${encodeURIComponent(frameId)}`, { method: 'DELETE' });
+                const result = await resp.json();
+                if (result.success) {
+                    refreshStats();
+                    loadFrames();
+                    loadSourceGroups();
+                } else {
+                    alert('Delete failed: ' + (result.error || 'Unknown error'));
+                }
+            } catch (e) {
+                alert('Error: ' + e.message);
+            }
+        }
+
+        async function loadSourceGroups() {
+            try {
+                const resp = await fetch('/index_sources');
+                const data = await resp.json();
+                const sources = data.sources || [];
+                const container = document.getElementById('source-groups');
+                if (sources.length === 0) {
+                    container.innerHTML = '<p class="placeholder" style="padding:8px;">No sources</p>';
+                    return;
+                }
+                container.innerHTML = sources.map(s => `
+                    <div style="display:flex; justify-content:space-between; align-items:center; padding:8px; background:rgba(255,255,255,0.05); border-radius:6px; margin-bottom:6px;">
+                        <div style="flex:1; min-width:0;">
+                            ${sourceBadgeHtml(s.source_type)}
+                            <div style="font-size:0.8rem; color:#fff; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${s.source_label || s.source_id}</div>
+                            <div style="font-size:0.7rem; color:#888;">${s.frame_count} frames</div>
+                        </div>
+                        <button class="btn-small" onclick="viewSummary('${s.source_id}')" style="margin-left:4px;">Summary</button>
+                        <button class="btn-small btn-delete" onclick="deleteSource('${s.source_id}')" style="margin-left:4px;">Del</button>
+                    </div>
+                `).join('');
+            } catch (e) {
+                document.getElementById('source-groups').innerHTML = '';
+            }
+        }
+
+        async function viewSummary(sourceId) {
+            const modal = document.getElementById('summary-modal');
+            const content = document.getElementById('summary-content');
+            modal.style.display = 'flex';
+            content.innerHTML = '<p style="color:#888;">Loading summary...</p>';
+            try {
+                const resp = await fetch(`/session_summary/${encodeURIComponent(sourceId)}`);
+                if (!resp.ok) {
+                    content.innerHTML = '<p style="color:#ef4444;">Failed to load summary.</p>';
+                    return;
+                }
+                const data = await resp.json();
+                document.getElementById('summary-title').textContent = 'Session Summary';
+
+                // Duration
+                let durationStr = '--';
+                if (data.first_frame_at && data.last_frame_at) {
+                    const start = new Date(data.first_frame_at);
+                    const end = new Date(data.last_frame_at);
+                    const diffMs = end - start;
+                    if (diffMs > 0) {
+                        const secs = Math.floor(diffMs / 1000);
+                        const mins = Math.floor(secs / 60);
+                        const hrs = Math.floor(mins / 60);
+                        if (hrs > 0) durationStr = `${hrs}h ${mins % 60}m ${secs % 60}s`;
+                        else if (mins > 0) durationStr = `${mins}m ${secs % 60}s`;
+                        else durationStr = `${secs}s`;
+                    } else {
+                        durationStr = '< 1s';
+                    }
+                }
+
+                // Class distribution
+                const classes = Object.entries(data.class_counts || {}).sort((a, b) => b[1] - a[1]);
+                const maxCount = classes.length > 0 ? classes[0][1] : 1;
+                const classHtml = classes.length > 0 ? classes.map(([cls, count]) => {
+                    const pct = Math.round((count / data.total_objects) * 100);
+                    const barWidth = Math.round((count / maxCount) * 100);
+                    return `<div style="display:flex; align-items:center; margin-bottom:6px;">
+                        <div style="width:120px; font-size:0.8rem; color:#ccc; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="${cls}">${cls}</div>
+                        <div style="flex:1; background:rgba(255,255,255,0.1); border-radius:4px; height:18px; margin:0 8px; position:relative;">
+                            <div style="width:${barWidth}%; background:linear-gradient(90deg, #667eea, #00d4ff); height:100%; border-radius:4px;"></div>
+                        </div>
+                        <div style="width:60px; text-align:right; font-size:0.75rem; color:#888;">${count} (${pct}%)</div>
+                    </div>`;
+                }).join('') : '<p style="color:#888; font-size:0.85rem;">No objects detected</p>';
+
+                // Scene Descriptions (captions)
+                const captionsArr = data.captions || [];
+                const captionsHtml = captionsArr.length > 0 ? `
+                    <h4 style="margin:16px 0 8px 0; color:#a78bfa;">Scene Descriptions</h4>
+                    <div style="max-height:150px; overflow-y:auto; background:rgba(255,255,255,0.03); border-radius:6px; padding:8px;">
+                        ${captionsArr.map(c => `<div style="font-size:0.8rem; color:#ccc; margin-bottom:6px; padding-left:8px; border-left:2px solid #7c3aed;">${c}</div>`).join('')}
+                    </div>` : '';
+
+                // Detected Text (OCR)
+                const ocrArr = data.ocr_texts || [];
+                const uniqueOcr = [...new Set(ocrArr)];
+                const ocrHtml = uniqueOcr.length > 0 ? `
+                    <h4 style="margin:16px 0 8px 0; color:#fbbf24;">Detected Text (OCR)</h4>
+                    <div style="max-height:120px; overflow-y:auto; background:rgba(255,255,255,0.03); border-radius:6px; padding:8px; display:flex; flex-wrap:wrap; gap:6px;">
+                        ${uniqueOcr.map(t => `<span style="background:rgba(251,191,36,0.15); color:#fbbf24; padding:2px 8px; border-radius:4px; font-size:0.75rem;">${t}</span>`).join('')}
+                    </div>` : '';
+
+                // Key Tags
+                const tagCounts = data.tag_counts || {};
+                const tagEntries = Object.entries(tagCounts).sort((a, b) => b[1] - a[1]);
+                const tagsHtml = tagEntries.length > 0 ? `
+                    <h4 style="margin:16px 0 8px 0; color:#34d399;">Key Tags</h4>
+                    <div style="display:flex; flex-wrap:wrap; gap:6px;">
+                        ${tagEntries.map(([tag, cnt]) => `<span style="background:rgba(52,211,153,0.15); color:#34d399; padding:2px 8px; border-radius:4px; font-size:0.75rem;">${tag} (${cnt})</span>`).join('')}
+                    </div>` : '';
+
+                content.innerHTML = `
+                    <div style="margin-bottom:16px;">
+                        ${sourceBadgeHtml(data.source_type)}
+                        <span style="color:#fff; font-size:0.95rem; margin-left:6px;">${data.source_label || data.source_id}</span>
+                    </div>
+                    <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:12px; margin-bottom:20px;">
+                        <div style="background:rgba(255,255,255,0.05); padding:12px; border-radius:8px; text-align:center;">
+                            <div style="font-size:1.4rem; color:#60a5fa; font-weight:bold;">${data.frame_count}</div>
+                            <div style="font-size:0.75rem; color:#888;">Frames</div>
+                        </div>
+                        <div style="background:rgba(255,255,255,0.05); padding:12px; border-radius:8px; text-align:center;">
+                            <div style="font-size:1.4rem; color:#34d399; font-weight:bold;">${data.total_objects}</div>
+                            <div style="font-size:0.75rem; color:#888;">Objects</div>
+                        </div>
+                        <div style="background:rgba(255,255,255,0.05); padding:12px; border-radius:8px; text-align:center;">
+                            <div style="font-size:1.4rem; color:#fbbf24; font-weight:bold;">${durationStr}</div>
+                            <div style="font-size:0.75rem; color:#888;">Duration</div>
+                        </div>
+                    </div>
+                    <h4 style="margin:0 0 10px 0; color:#60a5fa;">Class Distribution</h4>
+                    ${classHtml}
+                    ${captionsHtml}
+                    ${ocrHtml}
+                    ${tagsHtml}
+                `;
+            } catch (e) {
+                content.innerHTML = '<p style="color:#ef4444;">Error loading summary: ' + e.message + '</p>';
+            }
+        }
+
+        function closeSummaryModal() {
+            document.getElementById('summary-modal').style.display = 'none';
+        }
+
+        // ---- Settings Page Functions ----
+        async function loadSettings() {
+            try {
+                const [cfgResp, healthResp] = await Promise.all([
+                    fetch('/api/config'),
+                    fetch('/health')
+                ]);
+                const cfg = await cfgResp.json();
+                const health = await healthResp.json();
+
+                // Populate toggles
+                document.getElementById('cfg-qwen3-embed').checked = cfg.models.qwen3_embed_enabled;
+                document.getElementById('cfg-openclip').checked = cfg.models.openclip_enabled;
+                document.getElementById('cfg-caption').checked = cfg.models.captioner_enabled;
+                document.getElementById('cfg-ocr').checked = cfg.models.ocr_enabled;
+                document.getElementById('cfg-dinov2').checked = cfg.models.dinov2_enabled;
+
+                // Populate numeric inputs
+                document.getElementById('cfg-index-fps').value = cfg.indexing.fps;
+                document.getElementById('cfg-index-conf').value = cfg.indexing.conf_thres;
+                document.getElementById('cfg-live-fps').value = cfg.live.fps;
+                document.getElementById('cfg-live-conf').value = cfg.live.conf_thres;
+
+                // System info
+                const gpu = health.gpu || {};
+                const loaded = health.loaded_models || [];
+                document.getElementById('settings-sysinfo').innerHTML = `
+                    <div style="margin-bottom:8px;"><strong>GPU:</strong> ${gpu.name || 'N/A'}</div>
+                    <div style="margin-bottom:8px;"><strong>VRAM:</strong> ${gpu.vram_used_gb || '?'} / ${gpu.vram_total_gb || '?'} GB</div>
+                    <div style="margin-bottom:8px;"><strong>Loaded Models:</strong></div>
+                    ${loaded.length > 0 ? '<ul style="margin:0; padding-left:18px;">' + loaded.map(m => `<li>${m}</li>`).join('') + '</ul>' : '<div style="color:#666;">None loaded yet</div>'}
+                `;
+            } catch (e) {
+                document.getElementById('settings-sysinfo').textContent = 'Error loading settings: ' + e.message;
+            }
+        }
+
+        async function applySettings(save) {
+            const statusEl = document.getElementById('settings-status');
+            statusEl.textContent = 'Applying...';
+            statusEl.style.color = '#aaa';
+            try {
+                const body = {
+                    feature_flags: {
+                        enable_qwen3_embed: document.getElementById('cfg-qwen3-embed').checked,
+                        enable_openclip: document.getElementById('cfg-openclip').checked,
+                        enable_caption: document.getElementById('cfg-caption').checked,
+                        enable_ocr: document.getElementById('cfg-ocr').checked,
+                        enable_dinov2: document.getElementById('cfg-dinov2').checked,
+                    },
+                    indexing: {
+                        fps: parseFloat(document.getElementById('cfg-index-fps').value),
+                        conf_thres: parseFloat(document.getElementById('cfg-index-conf').value),
+                    },
+                    live: {
+                        fps: parseFloat(document.getElementById('cfg-live-fps').value),
+                        conf_thres: parseFloat(document.getElementById('cfg-live-conf').value),
+                    },
+                    save: !!save
+                };
+                const resp = await fetch('/api/config', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(body)
+                });
+                const result = await resp.json();
+                if (result.error) throw new Error(result.error);
+                statusEl.style.color = '#34d399';
+                statusEl.textContent = save ? 'Saved to config.yaml' : 'Applied (runtime only)';
+                if (result.changes && result.changes.length > 0) {
+                    statusEl.textContent += ': ' + result.changes.join(', ');
+                }
+            } catch (e) {
+                statusEl.style.color = '#ef4444';
+                statusEl.textContent = 'Error: ' + e.message;
+            }
+        }
+
+        // ---------------------------------------------------------------------------
+        // Visual Search Functions
+        // ---------------------------------------------------------------------------
+        let vsPollingInterval = null;
+
+        function updateVsSourceFields() {
+            const sourceType = document.getElementById('vs-source-type').value;
+            document.getElementById('vs-video-fields').style.display = sourceType === 'video' ? 'block' : 'none';
+            document.getElementById('vs-stream-fields').style.display = sourceType === 'stream' ? 'block' : 'none';
+        }
+
+        async function startVisualSearch() {
+            const refInput = document.getElementById('vs_reference_image');
+            if (!refInput.files || !refInput.files[0]) {
+                alert('Please upload a reference image');
+                return;
+            }
+
+            const sourceType = document.getElementById('vs-source-type').value;
+            if (sourceType === 'video') {
+                const videoInput = document.getElementById('vs_video_file');
+                if (!videoInput.files || !videoInput.files[0]) {
+                    alert('Please upload a video file');
+                    return;
+                }
+            }
+
+            document.getElementById('vs-start-btn').disabled = true;
+            updateVsStatus(true, 'Starting...');
+
+            const formData = new FormData();
+            formData.append('reference_image', refInput.files[0]);
+            formData.append('source_type', sourceType);
+            formData.append('fps', document.getElementById('vs-fps').value);
+            formData.append('conf_thres', document.getElementById('vs-conf').value);
+            formData.append('similarity_threshold', document.getElementById('vs-similarity').value);
+
+            if (sourceType === 'video') {
+                formData.append('video_file', document.getElementById('vs_video_file').files[0]);
+            } else {
+                formData.append('stream_url', document.getElementById('vs-stream-url').value);
+            }
+
+            try {
+                const response = await fetch('/visual_search/start', {
+                    method: 'POST',
+                    body: formData
+                });
+                const result = await response.json();
+
+                if (result.success) {
+                    document.getElementById('vs-start-btn').disabled = true;
+                    document.getElementById('vs-stop-btn').disabled = false;
+                    updateVsStatus(true, 'Running');
+
+                    // Show progress bar for video
+                    document.getElementById('vs-progress-container').style.display =
+                        sourceType === 'video' ? 'block' : 'none';
+
+                    // Show feed
+                    document.getElementById('vs-feed-container').style.display = 'block';
+                    document.getElementById('vs-feed-img').src = '/visual_search/feed?' + Date.now();
+
+                    // Clear previous matches
+                    document.getElementById('vs-matches-gallery').innerHTML =
+                        '<p class="placeholder" id="vs-gallery-placeholder">Searching...</p>';
+                    document.getElementById('vs-match-count').textContent = '0';
+                    document.getElementById('vs-gallery-count').textContent = '0';
+
+                    // Start polling
+                    vsPollingInterval = setInterval(pollVisualSearch, 1500);
+                } else {
+                    alert('Error: ' + result.error);
+                    document.getElementById('vs-start-btn').disabled = false;
+                    updateVsStatus(false);
+                }
+            } catch (error) {
+                alert('Error starting visual search: ' + error.message);
+                document.getElementById('vs-start-btn').disabled = false;
+                updateVsStatus(false);
+            }
+        }
+
+        async function stopVisualSearch() {
+            try {
+                await fetch('/visual_search/stop', { method: 'POST' });
+
+                document.getElementById('vs-start-btn').disabled = false;
+                document.getElementById('vs-stop-btn').disabled = true;
+                updateVsStatus(false);
+
+                document.getElementById('vs-feed-img').src = '';
+                document.getElementById('vs-feed-container').style.display = 'none';
+
+                if (vsPollingInterval) {
+                    clearInterval(vsPollingInterval);
+                    vsPollingInterval = null;
+                }
+            } catch (error) {
+                alert('Error stopping: ' + error.message);
+            }
+        }
+
+        async function pollVisualSearch() {
+            try {
+                const [statusResp, matchesResp] = await Promise.all([
+                    fetch('/visual_search/status'),
+                    fetch('/visual_search/matches?offset=0&limit=100')
+                ]);
+                const status = await statusResp.json();
+                const matchData = await matchesResp.json();
+
+                // Update match count
+                document.getElementById('vs-match-count').textContent = status.match_count || 0;
+                document.getElementById('vs-gallery-count').textContent = matchData.total || 0;
+
+                // Update progress bar (video only)
+                if (status.source_type === 'video' && status.progress_pct !== null) {
+                    document.getElementById('vs-progress-container').style.display = 'block';
+                    document.getElementById('vs-progress-bar').style.width = status.progress_pct + '%';
+                    document.getElementById('vs-progress-text').textContent = status.progress_pct + '%';
+                }
+
+                // Update match gallery
+                const gallery = document.getElementById('vs-matches-gallery');
+                if (matchData.matches && matchData.matches.length > 0) {
+                    gallery.innerHTML = matchData.matches.map(m => `
+                        <div style="background:rgba(255,255,255,0.04); border-radius:8px; overflow:hidden; border:1px solid rgba(0,212,255,0.2);">
+                            <img src="${m.crop_url}" style="width:100%; aspect-ratio:1; object-fit:cover; display:block;" alt="match">
+                            <div style="padding:8px; font-size:0.78rem;">
+                                <div style="color:#00d4ff; font-weight:600;">${(m.similarity * 100).toFixed(1)}% match</div>
+                                <div style="color:#aaa;">${m.class} (${(m.confidence * 100).toFixed(0)}%)</div>
+                                <div style="color:#666; font-size:0.7rem;">Frame ${m.frame_index}</div>
+                            </div>
+                        </div>
+                    `).join('');
+                }
+
+                // Auto-stop polling when done
+                if (!status.running) {
+                    if (vsPollingInterval) {
+                        clearInterval(vsPollingInterval);
+                        vsPollingInterval = null;
+                    }
+                    document.getElementById('vs-start-btn').disabled = false;
+                    document.getElementById('vs-stop-btn').disabled = true;
+
+                    if (status.source_type === 'video') {
+                        updateVsStatus(false, 'Complete');
+                        document.getElementById('vs-progress-bar').style.width = '100%';
+                        document.getElementById('vs-progress-text').textContent = '100%';
+                    } else {
+                        updateVsStatus(false);
+                    }
+
+                    // Keep feed visible briefly, then hide
+                    setTimeout(() => {
+                        document.getElementById('vs-feed-img').src = '';
+                        document.getElementById('vs-feed-container').style.display = 'none';
+                    }, 2000);
+                }
+            } catch (e) {
+                console.warn('VS poll error:', e);
+            }
+        }
+
+        function updateVsStatus(isActive, statusText) {
+            const display = document.getElementById('vs-status-display');
+            const label = statusText || (isActive ? 'Running' : 'Stopped');
+            const cls = isActive ? 'active' : 'inactive';
+            display.innerHTML = `<span class="live-status ${cls}"><span class="live-status-dot"></span>${label}</span>`;
+        }
+
+        // Initialize rules and stats on page load
+        document.addEventListener('DOMContentLoaded', () => {
+            renderLiveRules();
+            refreshStats();
+            loadFrames();
+            loadSourceGroups();
+
+            // Visual Search file input listeners
+            const vsRefInput = document.getElementById('vs_reference_image');
+            if (vsRefInput) {
+                vsRefInput.addEventListener('change', (e) => {
+                    const file = e.target.files[0];
+                    if (file) {
+                        document.getElementById('vs-ref-filename').textContent = file.name;
+                        const reader = new FileReader();
+                        reader.onload = (ev) => {
+                            const preview = document.getElementById('vs-ref-preview');
+                            preview.src = ev.target.result;
+                            preview.style.display = 'block';
+                        };
+                        reader.readAsDataURL(file);
+                    }
+                });
+            }
+            const vsVideoInput = document.getElementById('vs_video_file');
+            if (vsVideoInput) {
+                vsVideoInput.addEventListener('change', (e) => {
+                    const file = e.target.files[0];
+                    if (file) document.getElementById('vs-video-filename').textContent = file.name;
+                });
+            }
+        });
+    </script>
+</body>
+</html>

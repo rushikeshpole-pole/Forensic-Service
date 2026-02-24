@@ -1,0 +1,1069 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Embedding Model Benchmark</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#0f1117;color:#e5e7eb;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;min-height:100vh}
+a{color:#60a5fa;text-decoration:none}
+a:hover{text-decoration:underline}
+.header{background:linear-gradient(135deg,#1e293b,#0f172a);padding:16px 24px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid rgba(255,255,255,0.08)}
+.header h1{font-size:1.3rem;font-weight:700;background:linear-gradient(135deg,#60a5fa,#a78bfa);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.header .nav{display:flex;gap:16px;align-items:center}
+.stats-bar{background:rgba(255,255,255,0.03);padding:10px 24px;display:flex;gap:24px;font-size:0.82rem;color:#9ca3af;border-bottom:1px solid rgba(255,255,255,0.05)}
+.stats-bar b{color:#e5e7eb}
+.main{max-width:1400px;margin:0 auto;padding:20px 24px}
+.section{background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.07);border-radius:12px;padding:20px;margin-bottom:20px}
+.section h2{font-size:1.1rem;margin-bottom:14px;color:#93c5fd;display:flex;align-items:center;gap:8px}
+.section h2 .step{background:#3b82f6;color:#fff;border-radius:50%;width:26px;height:26px;display:flex;align-items:center;justify-content:center;font-size:0.75rem;font-weight:700}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end}
+.form-group{display:flex;flex-direction:column;gap:4px}
+.form-group label{font-size:0.75rem;color:#9ca3af}
+input[type="text"],input[type="number"],select{background:#1e2030;border:1px solid rgba(255,255,255,0.15);color:#fff;padding:8px 12px;border-radius:6px;font-size:0.85rem}
+select option{background:#1e2030;color:#e5e7eb}
+select option:checked{background:#2563eb;color:#fff}
+input[type="file"]{font-size:0.85rem;color:#9ca3af}
+.btn{padding:8px 18px;border:none;border-radius:6px;font-size:0.85rem;font-weight:600;cursor:pointer;transition:all 0.15s}
+.btn-primary{background:linear-gradient(135deg,#3b82f6,#2563eb);color:#fff}
+.btn-primary:hover{opacity:0.9}
+.btn-green{background:linear-gradient(135deg,#22c55e,#16a34a);color:#fff}
+.btn-green:hover{opacity:0.9}
+.btn-orange{background:linear-gradient(135deg,#f59e0b,#d97706);color:#fff}
+.btn-orange:hover{opacity:0.9}
+.btn-red{background:linear-gradient(135deg,#ef4444,#dc2626);color:#fff}
+.btn-red:hover{opacity:0.9}
+.btn-sm{padding:5px 12px;font-size:0.78rem}
+.btn:disabled{opacity:0.5;cursor:not-allowed}
+
+/* Crop grid */
+.crop-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;max-height:500px;overflow-y:auto;padding:4px}
+.crop-card{background:rgba(255,255,255,0.04);border:2px solid rgba(255,255,255,0.08);border-radius:8px;padding:6px;text-align:center;position:relative;transition:all 0.15s}
+.crop-card:hover{border-color:rgba(255,255,255,0.25)}
+.crop-card.selected{border-color:#3b82f6;background:rgba(59,130,246,0.1)}
+.crop-card.selected.labeled{border-color:#3b82f6}
+.crop-card.labeled:not(.selected){border-color:#22c55e}
+.crop-card img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:4px;cursor:pointer}
+.crop-card .yoloe{font-size:0.65rem;color:#6b7280;margin-top:3px}
+.crop-card .det-tag{font-size:0.55rem;padding:1px 5px;border-radius:3px;display:inline-block;margin-top:2px;font-weight:600}
+.crop-card .lbl{font-size:0.72rem;color:#34d399;font-weight:600;margin-top:2px;min-height:1em}
+.crop-card .sel-cb{position:absolute;top:4px;left:4px;width:18px;height:18px;accent-color:#3b82f6;cursor:pointer;z-index:2}
+.crop-card .del-btn{position:absolute;top:4px;right:4px;width:18px;height:18px;border-radius:50%;border:none;background:rgba(239,68,68,0.7);color:#fff;font-size:0.65rem;line-height:18px;text-align:center;cursor:pointer;z-index:2;display:none;padding:0}
+.crop-card:hover .del-btn{display:block}
+.crop-card .del-btn:hover{background:rgba(239,68,68,1)}
+
+/* Preview modal */
+.preview-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.85);z-index:1000;align-items:center;justify-content:center;flex-direction:column;gap:12px;cursor:pointer}
+.preview-overlay.open{display:flex}
+.preview-imgs{display:flex;gap:12px;align-items:center;justify-content:center}
+.preview-imgs img{max-width:42vw;max-height:65vh;object-fit:contain;border-radius:8px;border:2px solid rgba(255,255,255,0.15)}
+.preview-imgs img.solo{max-width:85vw;max-height:70vh}
+.preview-imgs .ann-label{position:absolute;bottom:4px;left:50%;transform:translateX(-50%);font-size:0.65rem;color:#9ca3af;background:rgba(0,0,0,0.7);padding:2px 8px;border-radius:4px}
+.preview-img-wrap{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px}
+.preview-img-wrap .img-title{font-size:0.7rem;color:#9ca3af;text-align:center}
+.preview-info{color:#e5e7eb;text-align:center;font-size:0.9rem}
+.preview-info .plbl{color:#4ade80;font-weight:700;font-size:1.1rem}
+.preview-info .pyoloe{color:#9ca3af;font-size:0.8rem}
+.preview-nav{display:flex;gap:12px;margin-top:4px}
+.preview-nav button{padding:6px 16px;border:1px solid rgba(255,255,255,0.2);background:rgba(255,255,255,0.08);color:#fff;border-radius:6px;cursor:pointer;font-size:0.82rem}
+.preview-nav button:hover{background:rgba(255,255,255,0.15)}
+.preview-nav button.active{background:rgba(59,130,246,0.3);border-color:#3b82f6}
+
+/* Embed status */
+.embed-list{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+.embed-item{display:flex;align-items:center;gap:8px;font-size:0.82rem;padding:6px 10px;background:rgba(255,255,255,0.03);border-radius:6px}
+.embed-item .dot{width:8px;height:8px;border-radius:50%}
+.embed-item .dot.done{background:#22c55e}
+.embed-item .dot.pending{background:#6b7280}
+
+/* Results */
+.results-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:6px;max-height:400px;overflow-y:auto}
+.result-card{background:rgba(255,255,255,0.04);border:2px solid rgba(255,255,255,0.08);border-radius:8px;padding:5px;text-align:center}
+.result-card.match{border-color:#22c55e}
+.result-card.mismatch{border-color:#ef4444}
+.result-card img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:4px}
+.result-card .badge{font-size:0.65rem;padding:2px 6px;border-radius:4px;display:inline-block;margin-top:3px}
+.result-card .badge.ok{background:rgba(34,197,94,0.2);color:#4ade80}
+.result-card .badge.no{background:rgba(239,68,68,0.2);color:#f87171}
+.result-card .score{font-size:0.65rem;color:#9ca3af;margin-top:2px}
+
+/* Metrics */
+.metrics-row{display:flex;gap:16px;flex-wrap:wrap;margin:12px 0}
+.metric-box{background:rgba(255,255,255,0.05);border-radius:8px;padding:10px 16px;text-align:center;min-width:90px}
+.metric-box .val{font-size:1.3rem;font-weight:700;color:#60a5fa}
+.metric-box .lbl{font-size:0.7rem;color:#9ca3af;margin-top:2px}
+.metric-box.good .val{color:#4ade80}
+.metric-box.warn .val{color:#fbbf24}
+
+/* Compare table */
+.cmp-table{width:100%;border-collapse:collapse;margin-top:10px;font-size:0.82rem}
+.cmp-table th{text-align:left;padding:8px 10px;color:#9ca3af;border-bottom:1px solid rgba(255,255,255,0.1);font-weight:600}
+.cmp-table td{padding:8px 10px;border-bottom:1px solid rgba(255,255,255,0.05)}
+.cmp-table tr.best td{background:rgba(34,197,94,0.08)}
+.cmp-table .winner{color:#4ade80;font-weight:700}
+
+.loading{color:#9ca3af;font-size:0.85rem;padding:12px}
+.hidden{display:none!important}
+.mt-8{margin-top:8px}
+.mt-12{margin-top:12px}
+.mb-8{margin-bottom:8px}
+.text-sm{font-size:0.82rem}
+.text-muted{color:#6b7280}
+</style>
+</head>
+<body>
+
+<div class="header">
+    <h1>Embedding Model Benchmark</h1>
+    <div class="nav">
+        <a href="/">&larr; Back to Dashboard</a>
+    </div>
+</div>
+
+<div class="stats-bar" id="stats-bar">
+    Crops: <b id="st-total">0</b> &nbsp;|&nbsp;
+    Labeled: <b id="st-labeled">0</b> &nbsp;|&nbsp;
+    Classes: <b id="st-classes">0</b> &nbsp;|&nbsp;
+    Models embedded: <b id="st-models">0</b>
+</div>
+
+<div class="main">
+
+<!-- ============================================================ -->
+<!-- STEP 1: UPLOAD, DETECT & LABEL -->
+<!-- ============================================================ -->
+<div class="section">
+    <h2><span class="step">1</span> Upload, Detect & Label Crops</h2>
+
+    <div class="row mb-8">
+        <div class="form-group">
+            <label>Detection Model</label>
+            <select id="inp-det-model" onchange="onDetModelChange()" style="min-width:220px"></select>
+        </div>
+        <div class="form-group">
+            <label>Conf Threshold</label>
+            <input type="number" id="inp-conf-thres" value="0.25" min="0.05" max="0.95" step="0.05" style="width:70px">
+        </div>
+        <div class="form-group">
+            <label>Select Images (30-50 recommended)</label>
+            <input type="file" id="inp-images" multiple accept="image/*">
+        </div>
+        <button class="btn btn-primary" onclick="detectCrops()" id="btn-detect">Detect & Crop</button>
+    </div>
+    <div class="row mb-8" id="text-classes-row" style="display:none">
+        <div class="form-group" style="flex:1">
+            <label>Text Classes (comma-separated) — required for this model</label>
+            <textarea id="inp-text-classes" rows="2" style="width:100%;background:#1e2030;border:1px solid rgba(255,255,255,0.15);color:#fff;padding:8px;border-radius:6px;font-size:0.82rem;resize:vertical"
+                placeholder="person, car, dog, cat..."></textarea>
+        </div>
+    </div>
+    <div id="det-stats" class="hidden mb-8" style="background:rgba(255,255,255,0.03);border-radius:8px;padding:12px">
+        <div style="font-size:0.85rem;color:#a78bfa;margin-bottom:6px;font-weight:600">Detection Results</div>
+        <div class="metrics-row" id="det-metrics"></div>
+    </div>
+
+    <div class="row mb-8" style="align-items:center;gap:8px;flex-wrap:wrap">
+        <div class="form-group" style="flex:1;min-width:150px">
+            <label>Label for selected crops</label>
+            <input type="text" id="inp-label" placeholder="e.g. car, person..." style="width:100%">
+        </div>
+        <button class="btn btn-green btn-sm" onclick="labelSelected()">Apply to Selected</button>
+        <button class="btn btn-orange btn-sm" onclick="acceptYoloeLabels()">Accept All Detector Labels</button>
+        <button class="btn btn-sm" style="background:rgba(255,255,255,0.1);color:#e5e7eb" onclick="selectAll()">Select All</button>
+        <button class="btn btn-sm" style="background:rgba(255,255,255,0.1);color:#e5e7eb" onclick="deselectAll()">Deselect All</button>
+        <button class="btn btn-red btn-sm" onclick="deleteSelected()">Delete Selected</button>
+        <div class="form-group" style="min-width:120px">
+            <label>Filter</label>
+            <select id="inp-filter" onchange="loadCrops()" style="width:100%">
+                <option value="__all__">All</option>
+                <option value="__unlabeled__">Unlabeled</option>
+            </select>
+        </div>
+    </div>
+
+    <div id="crop-loading" class="loading hidden">Detecting objects...</div>
+    <div class="crop-grid" id="crop-grid"></div>
+    <div id="crop-empty" class="text-sm text-muted mt-8" style="display:none">No crops yet. Upload images and click "Detect & Crop".</div>
+</div>
+
+<!-- ============================================================ -->
+<!-- STEP 2: EMBED -->
+<!-- ============================================================ -->
+<div class="section">
+    <h2><span class="step">2</span> Embed with Models</h2>
+
+    <div class="row mb-8">
+        <div class="form-group">
+            <label>Embedding Model</label>
+            <select id="inp-embed-model" style="min-width:200px"></select>
+        </div>
+        <button class="btn btn-primary" onclick="embedCrops()" id="btn-embed">Embed All Labeled</button>
+        <div id="embed-status" class="text-sm text-muted" style="align-self:center"></div>
+    </div>
+
+    <div class="embed-list" id="embed-list"></div>
+</div>
+
+<!-- ============================================================ -->
+<!-- STEP 3: SEARCH & EVALUATE -->
+<!-- ============================================================ -->
+<div class="section">
+    <h2><span class="step">3</span> Search & Evaluate</h2>
+
+    <div class="row mb-8">
+        <div class="form-group">
+            <label>Query Image</label>
+            <input type="file" id="inp-query-image" accept="image/*">
+        </div>
+        <div class="form-group">
+            <label>Expected Label</label>
+            <input type="text" id="inp-query-label" placeholder="e.g. car">
+        </div>
+        <div class="form-group">
+            <label>Model</label>
+            <select id="inp-search-model" style="min-width:180px"></select>
+        </div>
+        <div class="form-group">
+            <label>Limit</label>
+            <input type="number" id="inp-limit" value="20" min="5" max="100" style="width:70px">
+        </div>
+        <div class="form-group">
+            <label>Min Score</label>
+            <input type="number" id="inp-min-score" value="0" min="0" max="1" step="0.05" style="width:70px" title="Minimum cosine similarity threshold. Results below this score are discarded.">
+        </div>
+        <div class="form-group" style="align-self:center">
+            <label style="display:flex;align-items:center;gap:4px;cursor:pointer">
+                <input type="checkbox" id="inp-filter-label" style="accent-color:#3b82f6">
+                Filter by label
+            </label>
+        </div>
+        <button class="btn btn-primary" onclick="searchQuery()">Search</button>
+        <button class="btn btn-green" onclick="compareAllModels()">Compare All Models</button>
+    </div>
+
+    <!-- Single model results -->
+    <div id="search-single" class="hidden">
+        <div class="metrics-row" id="search-metrics"></div>
+        <div class="results-grid" id="search-results"></div>
+    </div>
+
+    <!-- Compare results -->
+    <div id="search-compare" class="hidden">
+        <h3 style="font-size:0.95rem;color:#a78bfa;margin:10px 0">Model Comparison</h3>
+        <div style="overflow-x:auto">
+            <table class="cmp-table" id="cmp-table"></table>
+        </div>
+        <div id="cmp-details" class="mt-12"></div>
+    </div>
+
+    <div id="search-loading" class="loading hidden">Searching...</div>
+    <div id="search-empty" class="text-sm text-muted mt-8" style="display:none">Upload a query image and click Search.</div>
+</div>
+
+<!-- ============================================================ -->
+<!-- STEP 4: BATCH EVALUATE -->
+<!-- ============================================================ -->
+<div class="section">
+    <h2><span class="step">4</span> Batch Evaluate (Leave-One-Out)</h2>
+    <p class="text-sm text-muted mb-8">Automatically picks random crops as queries, excludes self-match, averages metrics across all queries. Much more reliable than single-query testing.</p>
+
+    <div class="row mb-8">
+        <div class="form-group">
+            <label>Model</label>
+            <select id="inp-batch-model" style="min-width:200px"></select>
+        </div>
+        <div class="form-group">
+            <label>Queries/Class</label>
+            <input type="number" id="inp-qpc" value="3" min="1" max="20" style="width:70px" title="Number of random query crops per label class">
+        </div>
+        <div class="form-group">
+            <label>Limit</label>
+            <input type="number" id="inp-batch-limit" value="20" min="5" max="100" style="width:70px">
+        </div>
+        <div class="form-group">
+            <label>Min Score</label>
+            <input type="number" id="inp-batch-min-score" value="0" min="0" max="1" step="0.05" style="width:70px">
+        </div>
+        <button class="btn btn-primary" onclick="batchEvaluate()" id="btn-batch">Run Batch Eval</button>
+    </div>
+
+    <div id="batch-loading" class="loading hidden">Running batch evaluation...</div>
+
+    <!-- Batch results -->
+    <div id="batch-results" class="hidden">
+        <h3 style="font-size:0.95rem;color:#93c5fd;margin:10px 0">Averaged Metrics</h3>
+        <div class="metrics-row" id="batch-metrics"></div>
+
+        <h3 style="font-size:0.95rem;color:#f59e0b;margin:14px 0 6px">Confusion Matrix (Top-10 results)</h3>
+        <p class="text-sm text-muted mb-8">Rows = query label, Columns = result labels returned. High off-diagonal numbers = systematic confusion.</p>
+        <div style="overflow-x:auto">
+            <table class="cmp-table" id="confusion-table"></table>
+        </div>
+    </div>
+</div>
+
+<!-- Reset -->
+<div style="text-align:right;padding:8px 0">
+    <button class="btn btn-red btn-sm" onclick="resetBenchmark()">Reset All Benchmark Data</button>
+</div>
+
+<!-- Crop Preview Modal -->
+<div class="preview-overlay" id="preview-modal" onclick="closePreview(event)">
+    <div class="preview-imgs" onclick="event.stopPropagation()">
+        <div class="preview-img-wrap">
+            <div class="img-title">Crop</div>
+            <img id="preview-img" src="" alt="crop preview">
+        </div>
+        <div class="preview-img-wrap" id="preview-ann-wrap" style="display:none">
+            <div class="img-title">Full Frame (annotated)</div>
+            <img id="preview-ann-img" src="" alt="annotated frame">
+        </div>
+    </div>
+    <div class="preview-info">
+        <div class="plbl" id="preview-label"></div>
+        <div class="pyoloe" id="preview-yoloe"></div>
+        <div style="margin-top:6px;color:#9ca3af;font-size:0.78rem" id="preview-source"></div>
+    </div>
+    <div class="preview-nav">
+        <button onclick="event.stopPropagation(); previewPrev();">&larr; Prev</button>
+        <button onclick="event.stopPropagation(); previewNext();">Next &rarr;</button>
+        <button id="btn-toggle-ann" onclick="event.stopPropagation(); toggleAnnotated();">Show Frame</button>
+        <button onclick="event.stopPropagation(); deletePreviewCrop();" style="background:rgba(239,68,68,0.3);border-color:#ef4444">Delete</button>
+        <button onclick="event.stopPropagation(); closePreview(event);">Close (Esc)</button>
+    </div>
+</div>
+
+</div><!-- /main -->
+
+<script>
+// ---- State ----
+let selectedCrops = new Set();
+let allCrops = [];
+let showAnnotated = false;
+
+// ---- Detector Model Colors ----
+const DET_COLORS = {
+    'yoloe_pf':       {bg: 'rgba(59,130,246,0.15)', border: '#3b82f6', text: '#60a5fa'},
+    'yolo_world':     {bg: 'rgba(168,85,247,0.15)', border: '#a855f7', text: '#c084fc'},
+    'grounding_dino': {bg: 'rgba(34,197,94,0.15)',  border: '#22c55e', text: '#4ade80'},
+    'owlv2':          {bg: 'rgba(249,115,22,0.15)', border: '#f97316', text: '#fb923c'},
+    'florence2':       {bg: 'rgba(236,72,153,0.15)', border: '#ec4899', text: '#f472b6'},
+};
+function getDetColor(detModel) {
+    return DET_COLORS[detModel] || {bg: 'rgba(255,255,255,0.05)', border: '#6b7280', text: '#9ca3af'};
+}
+
+// ---- Init ----
+document.addEventListener('DOMContentLoaded', () => {
+    loadDetectionModels();
+    loadModels();
+    loadCrops();
+    refreshStats();
+});
+
+// ---- Stats ----
+async function refreshStats() {
+    try {
+        const r = await fetch('/benchmark/stats');
+        const d = await r.json();
+        document.getElementById('st-total').textContent = d.total_crops;
+        document.getElementById('st-labeled').textContent = d.labeled_crops;
+        document.getElementById('st-classes').textContent = d.unique_classes;
+        document.getElementById('st-models').textContent = d.embedded_models.length;
+
+        // Update filter dropdown with class labels and detector models
+        const sel = document.getElementById('inp-filter');
+        const current = sel.value;
+        sel.innerHTML = '<option value="__all__">All</option><option value="__unlabeled__">Unlabeled</option>';
+        // Detector model filters
+        const detModels = d.det_model_counts || {};
+        const detKeys = Object.keys(detModels).sort();
+        if (detKeys.length > 1) {
+            sel.innerHTML += '<option disabled>-- Detector --</option>';
+            detKeys.forEach(dm => {
+                const dc = getDetColor(dm);
+                sel.innerHTML += `<option value="__det__${dm}">${dm} (${detModels[dm]})</option>`;
+            });
+        }
+        // Class labels
+        const classKeys = Object.keys(d.class_counts || {}).sort();
+        if (classKeys.length) {
+            sel.innerHTML += '<option disabled>-- Labels --</option>';
+            classKeys.forEach(lbl => {
+                sel.innerHTML += `<option value="${lbl}">${lbl} (${d.class_counts[lbl]})</option>`;
+            });
+        }
+        sel.value = current;
+
+        // Update embed status list
+        renderEmbedList(d.embedded_models);
+    } catch(e) { console.error(e); }
+}
+
+// ---- Detection Models ----
+let detModelData = [];
+
+async function loadDetectionModels() {
+    try {
+        const r = await fetch('/benchmark/detection_models');
+        const d = await r.json();
+        detModelData = d.models;
+        const sel = document.getElementById('inp-det-model');
+        sel.innerHTML = d.models.map(m =>
+            `<option value="${m.key}" data-needs-prompt="${m.needs_text_prompt}" ${m.disabled ? 'disabled' : ''}>${m.name} (~${m.vram_gb_approx}GB)${m.disabled ? ' [incompatible]' : ''}</option>`
+        ).join('');
+        onDetModelChange();
+    } catch(e) { console.error(e); }
+}
+
+function onDetModelChange() {
+    const sel = document.getElementById('inp-det-model');
+    const opt = sel.options[sel.selectedIndex];
+    const needsPrompt = opt && opt.dataset.needsPrompt === 'true';
+    document.getElementById('text-classes-row').style.display = needsPrompt ? '' : 'none';
+    // Pre-fill default classes if textarea is empty
+    const ta = document.getElementById('inp-text-classes');
+    if (needsPrompt && !ta.value.trim()) {
+        ta.value = 'person, car, truck, bus, motorcycle, bicycle, dog, cat, bird, chair, table, bottle, backpack, traffic light, stop sign';
+    }
+}
+
+// ---- Embedding Models ----
+async function loadModels() {
+    try {
+        const r = await fetch('/benchmark/models');
+        const d = await r.json();
+        const embedSel = document.getElementById('inp-embed-model');
+        const searchSel = document.getElementById('inp-search-model');
+        const batchSel = document.getElementById('inp-batch-model');
+        embedSel.innerHTML = '';
+        searchSel.innerHTML = '';
+        batchSel.innerHTML = '';
+        d.models.forEach(m => {
+            const opt = `<option value="${m.key}">${m.name} (${m.dim}d)</option>`;
+            embedSel.innerHTML += opt;
+            searchSel.innerHTML += opt;
+            batchSel.innerHTML += opt;
+        });
+    } catch(e) { console.error(e); }
+}
+
+// ---- Detect ----
+async function detectCrops() {
+    const inp = document.getElementById('inp-images');
+    if (!inp.files.length) { alert('Select images first'); return; }
+
+    const detModel = document.getElementById('inp-det-model').value;
+    const textClasses = document.getElementById('inp-text-classes').value.trim();
+    const confThres = document.getElementById('inp-conf-thres').value;
+
+    const btn = document.getElementById('btn-detect');
+    btn.disabled = true;
+    btn.textContent = 'Detecting...';
+    document.getElementById('crop-loading').classList.remove('hidden');
+    document.getElementById('crop-loading').textContent = `Running ${document.getElementById('inp-det-model').selectedOptions[0].text}...`;
+    document.getElementById('det-stats').classList.add('hidden');
+
+    const fd = new FormData();
+    for (const f of inp.files) fd.append('images', f);
+    fd.append('det_model', detModel);
+    fd.append('text_classes', textClasses);
+    fd.append('conf_thres', confThres);
+
+    try {
+        const r = await fetch('/benchmark/detect', { method: 'POST', body: fd });
+        const d = await r.json();
+        if (d.error) throw new Error(d.error);
+
+        // Show detection stats
+        if (d.detection_meta && d.detection_meta.model_name) {
+            const m = d.detection_meta;
+            document.getElementById('det-metrics').innerHTML = `
+                <div class="metric-box"><div class="val">${m.total_detections}</div><div class="lbl">Detections</div></div>
+                <div class="metric-box"><div class="val">${d.new_crops}</div><div class="lbl">Crops Saved</div></div>
+                <div class="metric-box"><div class="val">${m.images_processed}</div><div class="lbl">Images</div></div>
+                <div class="metric-box"><div class="val">${m.avg_inference_ms}ms</div><div class="lbl">Avg Inference</div></div>
+                <div class="metric-box"><div class="val">${m.vram_peak_gb}GB</div><div class="lbl">Peak VRAM</div></div>
+                <div class="metric-box"><div class="val">${m.model_name}</div><div class="lbl">Model</div></div>
+            `;
+            document.getElementById('det-stats').classList.remove('hidden');
+        }
+
+        loadCrops();
+        refreshStats();
+    } catch(e) {
+        alert('Error: ' + e.message);
+    } finally {
+        btn.disabled = false;
+        btn.textContent = 'Detect & Crop';
+        document.getElementById('crop-loading').classList.add('hidden');
+    }
+}
+
+// ---- Crops ----
+async function loadCrops() {
+    const filter = document.getElementById('inp-filter').value;
+    // Detector model filter is client-side
+    const isDetFilter = filter.startsWith('__det__');
+    const serverFilter = isDetFilter ? '__all__' : filter;
+    try {
+        const r = await fetch(`/benchmark/crops?filter=${encodeURIComponent(serverFilter)}`);
+        const d = await r.json();
+        allCrops = d.crops;
+        let displayed = d.crops;
+        if (isDetFilter) {
+            const detModel = filter.replace('__det__', '');
+            displayed = d.crops.filter(c => (c.detector_model || 'yoloe_pf') === detModel);
+        }
+        renderCrops(displayed);
+        document.getElementById('crop-empty').style.display = displayed.length ? 'none' : 'block';
+    } catch(e) { console.error(e); }
+}
+
+function renderCrops(crops) {
+    const grid = document.getElementById('crop-grid');
+    if (!crops.length) { grid.innerHTML = ''; return; }
+    grid.innerHTML = crops.map((c, idx) => {
+        const isLabeled = c.label ? 'labeled' : '';
+        const isSelected = selectedCrops.has(c.crop_id) ? 'selected' : '';
+        const checked = selectedCrops.has(c.crop_id) ? 'checked' : '';
+        const dm = c.detector_model || 'yoloe_pf';
+        const dc = getDetColor(dm);
+        return `
+            <div class="crop-card ${isLabeled} ${isSelected}" data-id="${c.crop_id}" data-idx="${idx}" style="border-left:3px solid ${dc.border}">
+                <input type="checkbox" class="sel-cb" ${checked} onclick="toggleCrop(event, '${c.crop_id}')">
+                <button class="del-btn" onclick="event.stopPropagation(); deleteCrop('${c.crop_id}')" title="Delete crop">&times;</button>
+                <img src="${c.crop_thumb_url}" loading="lazy" alt="${c.yoloe_class}" onclick="openPreview(${idx})">
+                <div class="yoloe">${c.detector_class || c.yoloe_class} (${(c.confidence||0).toFixed(2)})</div>
+                <span class="det-tag" style="background:${dc.bg};color:${dc.text}">${dm}</span>
+                <div class="lbl">${c.label || ''}</div>
+            </div>
+        `;
+    }).join('');
+}
+
+function toggleCrop(event, id) {
+    event.stopPropagation();
+    if (selectedCrops.has(id)) {
+        selectedCrops.delete(id);
+    } else {
+        selectedCrops.add(id);
+    }
+    const card = document.querySelector(`.crop-card[data-id="${id}"]`);
+    if (card) {
+        card.classList.toggle('selected', selectedCrops.has(id));
+    }
+}
+
+function selectAll() {
+    allCrops.forEach(c => selectedCrops.add(c.crop_id));
+    document.querySelectorAll('.crop-card').forEach(el => {
+        el.classList.add('selected');
+        const cb = el.querySelector('.sel-cb');
+        if (cb) cb.checked = true;
+    });
+}
+
+function deselectAll() {
+    selectedCrops.clear();
+    document.querySelectorAll('.crop-card').forEach(el => {
+        el.classList.remove('selected');
+        const cb = el.querySelector('.sel-cb');
+        if (cb) cb.checked = false;
+    });
+}
+
+// ---- Preview Modal ----
+let previewIdx = -1;
+
+function openPreview(idx) {
+    // Find the crop in allCrops by looking at currently rendered cards
+    const cards = document.querySelectorAll('.crop-card');
+    if (idx < 0 || idx >= cards.length) return;
+    const cropId = cards[idx].dataset.id;
+    const c = allCrops.find(cr => cr.crop_id === cropId);
+    if (!c) return;
+    previewIdx = idx;
+
+    const fullUrl = c.crop_url || c.crop_thumb_url;
+    const previewImg = document.getElementById('preview-img');
+    const annWrap = document.getElementById('preview-ann-wrap');
+    const annImg = document.getElementById('preview-ann-img');
+    const toggleBtn = document.getElementById('btn-toggle-ann');
+
+    previewImg.src = fullUrl;
+
+    // Show annotated frame if available
+    if (c.annotated_url) {
+        annImg.src = c.annotated_url;
+        if (showAnnotated) {
+            annWrap.style.display = '';
+            previewImg.classList.remove('solo');
+            toggleBtn.textContent = 'Hide Frame';
+            toggleBtn.classList.add('active');
+        } else {
+            annWrap.style.display = 'none';
+            previewImg.classList.add('solo');
+            toggleBtn.textContent = 'Show Frame';
+            toggleBtn.classList.remove('active');
+        }
+        toggleBtn.style.display = '';
+    } else {
+        annWrap.style.display = 'none';
+        previewImg.classList.add('solo');
+        toggleBtn.style.display = 'none';
+    }
+
+    document.getElementById('preview-label').textContent = c.label ? `Label: ${c.label}` : '(unlabeled)';
+    const detClass = c.detector_class || c.yoloe_class || '';
+    const detModelName = c.detector_model || 'yoloe_pf';
+    const dc = getDetColor(detModelName);
+    document.getElementById('preview-yoloe').innerHTML = `Detector: ${detClass} (${(c.confidence||0).toFixed(2)}) &mdash; <span style="color:${dc.text};font-weight:600">${detModelName}</span>`;
+    const dimStr = (c.crop_w && c.crop_h) ? ` | ${c.crop_w}x${c.crop_h}px` : '';
+    document.getElementById('preview-source').textContent = `Source: ${c.source_image || '?'} | Crop ${idx + 1}${dimStr}`;
+    document.getElementById('preview-modal').classList.add('open');
+}
+
+function toggleAnnotated() {
+    showAnnotated = !showAnnotated;
+    if (previewIdx >= 0) openPreview(previewIdx);
+}
+
+function closePreview(event) {
+    if (event && event.target && event.target.tagName === 'BUTTON') return;
+    document.getElementById('preview-modal').classList.remove('open');
+    previewIdx = -1;
+}
+
+function previewPrev() {
+    if (previewIdx > 0) openPreview(previewIdx - 1);
+}
+
+function previewNext() {
+    const count = document.querySelectorAll('.crop-card').length;
+    if (previewIdx < count - 1) openPreview(previewIdx + 1);
+}
+
+document.addEventListener('keydown', (e) => {
+    if (!document.getElementById('preview-modal').classList.contains('open')) return;
+    if (e.key === 'Escape') { document.getElementById('preview-modal').classList.remove('open'); previewIdx = -1; }
+    if (e.key === 'ArrowLeft') previewPrev();
+    if (e.key === 'ArrowRight') previewNext();
+});
+
+// ---- Label ----
+async function labelSelected() {
+    const label = document.getElementById('inp-label').value.trim();
+    if (!label) { alert('Enter a label first'); return; }
+    if (!selectedCrops.size) { alert('Select crops first (click on them)'); return; }
+
+    const batch = [...selectedCrops].map(id => ({ crop_id: id, label }));
+    try {
+        const r = await fetch('/benchmark/label', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ batch })
+        });
+        const d = await r.json();
+        selectedCrops.clear();
+        loadCrops();
+        refreshStats();
+    } catch(e) { alert('Error: ' + e.message); }
+}
+
+async function acceptYoloeLabels() {
+    const unlabeled = allCrops.filter(c => !c.label && (c.detector_class || c.yoloe_class));
+    if (!unlabeled.length) { alert('No unlabeled crops with detector predictions'); return; }
+    if (!confirm(`Apply detector labels to ${unlabeled.length} unlabeled crops?`)) return;
+
+    const batch = unlabeled.map(c => ({ crop_id: c.crop_id, label: c.detector_class || c.yoloe_class }));
+    try {
+        const r = await fetch('/benchmark/label', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ batch })
+        });
+        const d = await r.json();
+        loadCrops();
+        refreshStats();
+    } catch(e) { alert('Error: ' + e.message); }
+}
+
+// ---- Delete ----
+async function deleteCrop(cropId) {
+    if (!confirm('Delete this crop?')) return;
+    try {
+        const r = await fetch('/benchmark/delete_crops', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ crop_ids: [cropId] })
+        });
+        const d = await r.json();
+        if (d.error) throw new Error(d.error);
+        selectedCrops.delete(cropId);
+        loadCrops();
+        refreshStats();
+    } catch(e) { alert('Error: ' + e.message); }
+}
+
+async function deleteSelected() {
+    if (!selectedCrops.size) { alert('Select crops first'); return; }
+    if (!confirm(`Delete ${selectedCrops.size} selected crop(s)?`)) return;
+    try {
+        const r = await fetch('/benchmark/delete_crops', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ crop_ids: [...selectedCrops] })
+        });
+        const d = await r.json();
+        if (d.error) throw new Error(d.error);
+        selectedCrops.clear();
+        loadCrops();
+        refreshStats();
+    } catch(e) { alert('Error: ' + e.message); }
+}
+
+function deletePreviewCrop() {
+    const cards = document.querySelectorAll('.crop-card');
+    if (previewIdx < 0 || previewIdx >= cards.length) return;
+    const cropId = cards[previewIdx].dataset.id;
+    if (!confirm('Delete this crop?')) return;
+    fetch('/benchmark/delete_crops', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ crop_ids: [cropId] })
+    }).then(r => r.json()).then(d => {
+        if (d.error) { alert(d.error); return; }
+        document.getElementById('preview-modal').classList.remove('open');
+        previewIdx = -1;
+        selectedCrops.delete(cropId);
+        loadCrops();
+        refreshStats();
+    }).catch(e => alert('Error: ' + e.message));
+}
+
+// ---- Embed ----
+function renderEmbedList(embedded) {
+    const el = document.getElementById('embed-list');
+    if (!embedded.length) {
+        el.innerHTML = '<div class="text-sm text-muted">No models embedded yet.</div>';
+        return;
+    }
+    el.innerHTML = embedded.map(m => `
+        <div class="embed-item">
+            <span class="dot done"></span>
+            <b>${m.model_name}</b> &mdash; ${m.points} crops (${m.dim}d)
+        </div>
+    `).join('');
+}
+
+async function embedCrops() {
+    const modelKey = document.getElementById('inp-embed-model').value;
+    if (!modelKey) { alert('Select a model'); return; }
+
+    const btn = document.getElementById('btn-embed');
+    const status = document.getElementById('embed-status');
+    btn.disabled = true;
+    status.textContent = 'Embedding... (this may take a minute for first download)';
+
+    try {
+        const r = await fetch('/benchmark/embed', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ model: modelKey })
+        });
+        const d = await r.json();
+        if (d.error) throw new Error(d.error);
+        status.style.color = '#4ade80';
+        status.textContent = `${d.model}: ${d.crops_embedded} crops in ${d.encode_time_sec}s (${d.ms_per_crop}ms/crop, peak ${d.vram_peak_gb}GB VRAM)`;
+        refreshStats();
+    } catch(e) {
+        status.style.color = '#f87171';
+        status.textContent = 'Error: ' + e.message;
+    } finally {
+        btn.disabled = false;
+    }
+}
+
+// ---- Search ----
+async function searchQuery() {
+    const file = document.getElementById('inp-query-image').files[0];
+    const label = document.getElementById('inp-query-label').value.trim();
+    const modelKey = document.getElementById('inp-search-model').value;
+    const limit = document.getElementById('inp-limit').value;
+    const minScore = document.getElementById('inp-min-score').value;
+    const filterByLabel = document.getElementById('inp-filter-label').checked;
+
+    if (!file) { alert('Upload a query image'); return; }
+    if (!label) { alert('Enter the expected label'); return; }
+    if (!modelKey) { alert('Select a model'); return; }
+
+    document.getElementById('search-single').classList.add('hidden');
+    document.getElementById('search-compare').classList.add('hidden');
+    document.getElementById('search-loading').classList.remove('hidden');
+    document.getElementById('search-empty').style.display = 'none';
+
+    const fd = new FormData();
+    fd.append('query_image', file);
+    fd.append('label', label);
+    fd.append('model', modelKey);
+    fd.append('limit', limit);
+    fd.append('min_score', minScore);
+    if (filterByLabel) fd.append('filter_by_label', label);
+
+    try {
+        const r = await fetch('/benchmark/search', { method: 'POST', body: fd });
+        const d = await r.json();
+        if (d.error) throw new Error(d.error);
+        renderSingleResults(d);
+    } catch(e) {
+        document.getElementById('search-empty').style.display = 'block';
+        document.getElementById('search-empty').textContent = 'Error: ' + e.message;
+    } finally {
+        document.getElementById('search-loading').classList.add('hidden');
+    }
+}
+
+function renderSingleResults(data) {
+    const m = data.metrics;
+    const gapClass = m.score_gap >= 0.1 ? 'good' : (m.score_gap >= 0.03 ? 'warn' : '');
+    const filterNote = data.filter_by_label ? ` (filtered: "${data.filter_by_label}")` : '';
+    const scoreNote = data.min_score > 0 ? ` (min score: ${data.min_score})` : '';
+
+    document.getElementById('search-metrics').innerHTML = `
+        <div class="metric-box ${m.precision_at_5 >= 70 ? 'good' : 'warn'}"><div class="val">${m.precision_at_5}%</div><div class="lbl">P@5</div></div>
+        <div class="metric-box ${m.precision_at_10 >= 70 ? 'good' : 'warn'}"><div class="val">${m.precision_at_10}%</div><div class="lbl">P@10</div></div>
+        <div class="metric-box ${m.precision_at_k >= 70 ? 'good' : 'warn'}"><div class="val">${m.precision_at_k}%</div><div class="lbl">P@${m.total_results}</div></div>
+        <div class="metric-box ${m.recall >= 70 ? 'good' : 'warn'}"><div class="val">${m.recall}%</div><div class="lbl">Recall</div></div>
+        <div class="metric-box"><div class="val">${m.correct}/${m.total_results}</div><div class="lbl">Correct</div></div>
+        <div class="metric-box"><div class="val">${m.total_with_label}</div><div class="lbl">Total "${data.query_label}"</div></div>
+        <div class="metric-box ${gapClass}"><div class="val">${m.score_gap}</div><div class="lbl">Score Gap</div></div>
+        <div class="metric-box"><div class="val">${m.avg_score_correct}</div><div class="lbl">Avg Correct</div></div>
+        <div class="metric-box"><div class="val">${m.avg_score_wrong}</div><div class="lbl">Avg Wrong</div></div>
+        <div class="metric-box"><div class="val">${m.encode_time_ms}ms</div><div class="lbl">Encode Time</div></div>
+    `;
+
+    if (filterNote || scoreNote) {
+        document.getElementById('search-metrics').innerHTML += `<div style="width:100%;font-size:0.75rem;color:#9ca3af;margin-top:4px">Filters:${filterNote}${scoreNote}</div>`;
+    }
+
+    document.getElementById('search-results').innerHTML = data.results.map(r => `
+        <div class="result-card ${r.is_match ? 'match' : 'mismatch'}">
+            <img src="${r.crop_thumb_url}" loading="lazy">
+            <span class="badge ${r.is_match ? 'ok' : 'no'}">${r.is_match ? '&check;' : '&cross;'} ${r.label}</span>
+            <div class="score">${r.score}</div>
+        </div>
+    `).join('');
+
+    document.getElementById('search-single').classList.remove('hidden');
+}
+
+// ---- Compare All ----
+async function compareAllModels() {
+    const file = document.getElementById('inp-query-image').files[0];
+    const label = document.getElementById('inp-query-label').value.trim();
+    const limit = document.getElementById('inp-limit').value;
+    const minScore = document.getElementById('inp-min-score').value;
+    const filterByLabel = document.getElementById('inp-filter-label').checked;
+
+    if (!file) { alert('Upload a query image'); return; }
+    if (!label) { alert('Enter the expected label'); return; }
+
+    document.getElementById('search-single').classList.add('hidden');
+    document.getElementById('search-compare').classList.add('hidden');
+    document.getElementById('search-loading').classList.remove('hidden');
+    document.getElementById('search-loading').textContent = 'Comparing all models... (loading each model sequentially, this may take a few minutes)';
+    document.getElementById('search-empty').style.display = 'none';
+
+    const fd = new FormData();
+    fd.append('query_image', file);
+    fd.append('label', label);
+    fd.append('limit', limit);
+    fd.append('min_score', minScore);
+    if (filterByLabel) fd.append('filter_by_label', label);
+
+    try {
+        const r = await fetch('/benchmark/compare', { method: 'POST', body: fd });
+        const d = await r.json();
+        if (d.error) throw new Error(d.error);
+        if (!d.comparisons.length) throw new Error('No models have been embedded yet');
+        renderComparison(d);
+    } catch(e) {
+        document.getElementById('search-empty').style.display = 'block';
+        document.getElementById('search-empty').textContent = 'Error: ' + e.message;
+    } finally {
+        document.getElementById('search-loading').classList.add('hidden');
+        document.getElementById('search-loading').textContent = 'Searching...';
+    }
+}
+
+function renderComparison(data) {
+    // Find best model by P@10
+    let bestIdx = 0;
+    let bestP10 = -1;
+    data.comparisons.forEach((c, i) => {
+        if (c.metrics.precision_at_10 > bestP10) {
+            bestP10 = c.metrics.precision_at_10;
+            bestIdx = i;
+        }
+    });
+
+    const table = document.getElementById('cmp-table');
+    table.innerHTML = `
+        <thead>
+            <tr>
+                <th>Model</th><th>Dim</th><th>P@5</th><th>P@10</th><th>P@${data.limit}</th>
+                <th>Recall</th><th>Correct</th><th>Score Gap</th><th>Avg Correct</th><th>Avg Wrong</th><th>Encode</th><th>VRAM</th>
+            </tr>
+        </thead>
+        <tbody>
+            ${data.comparisons.map((c, i) => {
+                const m = c.metrics;
+                const isBest = i === bestIdx;
+                const gapColor = m.score_gap >= 0.1 ? '#4ade80' : (m.score_gap >= 0.03 ? '#fbbf24' : '#f87171');
+                return `
+                    <tr class="${isBest ? 'best' : ''}">
+                        <td>${isBest ? '<span class="winner">&#9733; </span>' : ''}${c.model_name}</td>
+                        <td>${c.dim}</td>
+                        <td>${m.precision_at_5}%</td>
+                        <td class="${isBest ? 'winner' : ''}">${m.precision_at_10}%</td>
+                        <td>${m.precision_at_k}%</td>
+                        <td>${m.recall}%</td>
+                        <td>${m.correct}/${m.total_results}</td>
+                        <td style="color:${gapColor};font-weight:600">${m.score_gap}</td>
+                        <td>${m.avg_score_correct}</td>
+                        <td>${m.avg_score_wrong}</td>
+                        <td>${m.encode_time_ms}ms</td>
+                        <td>${c.vram_gb}GB</td>
+                    </tr>
+                `;
+            }).join('')}
+        </tbody>
+    `;
+
+    // Show per-model results
+    const details = document.getElementById('cmp-details');
+    details.innerHTML = data.comparisons.map(c => `
+        <div style="margin-top:14px;">
+            <h4 style="font-size:0.85rem;color:#93c5fd;margin-bottom:6px">${c.model_name} Results</h4>
+            <div class="results-grid">
+                ${c.results.map(r => `
+                    <div class="result-card ${r.is_match ? 'match' : 'mismatch'}">
+                        <img src="${r.crop_thumb_url}" loading="lazy">
+                        <span class="badge ${r.is_match ? 'ok' : 'no'}">${r.is_match ? '&check;' : '&cross;'} ${r.label}</span>
+                        <div class="score">${r.score}</div>
+                    </div>
+                `).join('')}
+            </div>
+        </div>
+    `).join('');
+
+    document.getElementById('search-compare').classList.remove('hidden');
+}
+
+// ---- Batch Evaluate ----
+async function batchEvaluate() {
+    const modelKey = document.getElementById('inp-batch-model').value;
+    const qpc = document.getElementById('inp-qpc').value;
+    const limit = document.getElementById('inp-batch-limit').value;
+    const minScore = document.getElementById('inp-batch-min-score').value;
+
+    if (!modelKey) { alert('Select a model'); return; }
+
+    const btn = document.getElementById('btn-batch');
+    btn.disabled = true;
+    document.getElementById('batch-loading').classList.remove('hidden');
+    document.getElementById('batch-results').classList.add('hidden');
+
+    try {
+        const r = await fetch('/benchmark/batch_evaluate', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ model: modelKey, queries_per_class: parseInt(qpc), limit: parseInt(limit), min_score: parseFloat(minScore) })
+        });
+        const d = await r.json();
+        if (d.error) throw new Error(d.error);
+        renderBatchResults(d);
+    } catch(e) {
+        alert('Batch eval error: ' + e.message);
+    } finally {
+        btn.disabled = false;
+        document.getElementById('batch-loading').classList.add('hidden');
+    }
+}
+
+function renderBatchResults(data) {
+    const m = data.avg_metrics;
+    const gapClass = m.score_gap >= 0.1 ? 'good' : (m.score_gap >= 0.03 ? 'warn' : '');
+
+    document.getElementById('batch-metrics').innerHTML = `
+        <div class="metric-box ${m.precision_at_5 >= 70 ? 'good' : 'warn'}"><div class="val">${m.precision_at_5}%</div><div class="lbl">Avg P@5</div></div>
+        <div class="metric-box ${m.precision_at_10 >= 70 ? 'good' : 'warn'}"><div class="val">${m.precision_at_10}%</div><div class="lbl">Avg P@10</div></div>
+        <div class="metric-box ${m.recall >= 70 ? 'good' : 'warn'}"><div class="val">${m.recall}%</div><div class="lbl">Avg Recall</div></div>
+        <div class="metric-box ${gapClass}"><div class="val">${m.score_gap}</div><div class="lbl">Avg Score Gap</div></div>
+        <div class="metric-box"><div class="val">${m.avg_score_correct}</div><div class="lbl">Avg Correct Score</div></div>
+        <div class="metric-box"><div class="val">${m.avg_score_wrong}</div><div class="lbl">Avg Wrong Score</div></div>
+        <div class="metric-box"><div class="val">${m.total_queries}</div><div class="lbl">Total Queries</div></div>
+        <div class="metric-box"><div class="val">${m.total_classes}</div><div class="lbl">Classes</div></div>
+    `;
+
+    // Confusion matrix
+    const conf = data.confusion;
+    const allLabels = [...new Set([...Object.keys(conf), ...Object.values(conf).flatMap(v => Object.keys(v))])].sort();
+
+    if (allLabels.length > 0) {
+        let html = '<thead><tr><th>Query \\ Result</th>';
+        allLabels.forEach(l => { html += `<th>${l}</th>`; });
+        html += '</tr></thead><tbody>';
+
+        for (const ql of allLabels) {
+            html += `<tr><td style="font-weight:600">${ql}</td>`;
+            const rowData = conf[ql] || {};
+            const rowTotal = Object.values(rowData).reduce((a, b) => a + b, 0) || 1;
+            for (const rl of allLabels) {
+                const count = rowData[rl] || 0;
+                const pct = Math.round((count / rowTotal) * 100);
+                const isCorrect = ql === rl;
+                let bg = 'transparent';
+                if (count > 0) {
+                    if (isCorrect) {
+                        bg = `rgba(34,197,94,${Math.min(pct / 100, 0.5)})`;
+                    } else {
+                        bg = `rgba(239,68,68,${Math.min(pct / 100, 0.5)})`;
+                    }
+                }
+                html += `<td style="background:${bg};text-align:center">${count > 0 ? `${count} (${pct}%)` : '-'}</td>`;
+            }
+            html += '</tr>';
+        }
+        html += '</tbody>';
+        document.getElementById('confusion-table').innerHTML = html;
+    }
+
+    document.getElementById('batch-results').classList.remove('hidden');
+}
+
+// ---- Reset ----
+async function resetBenchmark() {
+    if (!confirm('Delete ALL benchmark data (crops, labels, embeddings)?')) return;
+    try {
+        await fetch('/benchmark/reset', { method: 'POST' });
+        selectedCrops.clear();
+        allCrops = [];
+        loadCrops();
+        refreshStats();
+        document.getElementById('search-single').classList.add('hidden');
+        document.getElementById('search-compare').classList.add('hidden');
+        document.getElementById('embed-status').textContent = '';
+        alert('Benchmark data cleared');
+    } catch(e) { alert('Error: ' + e.message); }
+}
+
+// ---- Keyboard shortcut: Enter to apply label ----
+document.getElementById('inp-label').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') labelSelected();
+});
+</script>
+</body>
+</html>

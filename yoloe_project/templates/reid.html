@@ -1,0 +1,934 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ReID Experiment</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            min-height: 100vh;
+            color: #fff;
+        }
+        .container { max-width: 1400px; margin: 0 auto; padding: 20px; }
+
+        header {
+            text-align: center;
+            padding: 20px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            margin-bottom: 20px;
+        }
+        header h1 {
+            font-size: 2rem;
+            background: linear-gradient(90deg, #00d4ff, #7c3aed);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        header p { color: rgba(255,255,255,0.5); margin-top: 5px; }
+        .back-link {
+            position: absolute; left: 20px; top: 28px;
+            color: #00d4ff; text-decoration: none; font-size: 0.9rem;
+        }
+        .back-link:hover { text-decoration: underline; }
+
+        /* Tabs */
+        .tabs { display: flex; justify-content: center; gap: 10px; margin-bottom: 20px; }
+        .tab-btn {
+            padding: 10px 20px; border: none; border-radius: 8px;
+            background: rgba(255,255,255,0.1); color: #fff; cursor: pointer;
+            font-size: 0.9rem; font-weight: 600; transition: all 0.3s;
+        }
+        .tab-btn.active { background: linear-gradient(135deg, #7c3aed, #00d4ff); }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+
+        /* Cards */
+        .card {
+            background: rgba(255,255,255,0.05);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 12px; padding: 20px; margin-bottom: 20px;
+        }
+        .card h3 { margin-bottom: 12px; color: #00d4ff; font-size: 1.1rem; }
+
+        /* Layout */
+        .match-layout { display: grid; grid-template-columns: 300px 1fr; gap: 20px; }
+        .compare-layout { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+
+        /* Forms */
+        label { display: block; margin-bottom: 4px; font-size: 0.85rem; color: rgba(255,255,255,0.7); }
+        select, input[type="number"], input[type="text"] {
+            width: 100%; padding: 8px 12px; border-radius: 6px;
+            border: 1px solid rgba(255,255,255,0.2); background: rgba(255,255,255,0.08);
+            color: #fff; font-size: 0.9rem; margin-bottom: 10px;
+        }
+        select option { background: #1a1a2e; }
+
+        .btn {
+            padding: 10px 20px; border: none; border-radius: 8px;
+            font-weight: 600; cursor: pointer; font-size: 0.9rem;
+            transition: all 0.3s; display: inline-flex; align-items: center; gap: 6px;
+        }
+        .btn-primary { background: linear-gradient(135deg, #7c3aed, #00d4ff); color: #fff; }
+        .btn-primary:hover { opacity: 0.9; transform: translateY(-1px); }
+        .btn-secondary { background: rgba(255,255,255,0.15); color: #fff; }
+        .btn-danger { background: #dc3545; color: #fff; }
+        .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+        /* Upload zones */
+        .upload-zone {
+            border: 2px dashed rgba(255,255,255,0.2); border-radius: 12px;
+            padding: 30px; text-align: center; cursor: pointer;
+            transition: all 0.3s; position: relative; min-height: 180px;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+        }
+        .upload-zone:hover { border-color: #7c3aed; background: rgba(124,58,237,0.05); }
+        .upload-zone.has-image { padding: 10px; }
+        .upload-zone img {
+            max-width: 100%; max-height: 250px; border-radius: 8px; object-fit: contain;
+        }
+        .upload-zone input[type="file"] {
+            position: absolute; inset: 0; opacity: 0; cursor: pointer;
+        }
+        .upload-label { color: rgba(255,255,255,0.5); font-size: 0.85rem; margin-top: 8px; }
+
+        /* Results */
+        .result-image-container {
+            position: relative; text-align: center;
+        }
+        .result-image-container img {
+            max-width: 100%; max-height: 600px; border-radius: 8px; object-fit: contain;
+        }
+        .results-table {
+            width: 100%; border-collapse: collapse; margin-top: 15px;
+        }
+        .results-table th, .results-table td {
+            padding: 8px 12px; text-align: left;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+        .results-table th {
+            color: #00d4ff; font-size: 0.8rem; text-transform: uppercase;
+        }
+        .match-badge {
+            padding: 3px 8px; border-radius: 12px; font-size: 0.75rem; font-weight: 600;
+        }
+        .match-badge.yes { background: rgba(0,200,0,0.2); color: #4caf50; }
+        .match-badge.no { background: rgba(200,0,0,0.2); color: #f44336; }
+        .sim-bar {
+            width: 80px; height: 8px; background: rgba(255,255,255,0.1);
+            border-radius: 4px; overflow: hidden; display: inline-block; vertical-align: middle; margin-left: 6px;
+        }
+        .sim-bar-fill { height: 100%; border-radius: 4px; transition: width 0.5s; }
+
+        /* Status */
+        .model-status {
+            display: flex; align-items: center; gap: 8px;
+            padding: 8px 12px; border-radius: 8px;
+            background: rgba(255,255,255,0.05); margin-bottom: 15px; font-size: 0.85rem;
+        }
+        .status-dot {
+            width: 8px; height: 8px; border-radius: 50%;
+        }
+        .status-dot.loaded { background: #4caf50; }
+        .status-dot.none { background: #f44336; }
+
+        .timing-bar {
+            display: flex; gap: 15px; margin-top: 10px; font-size: 0.8rem;
+            color: rgba(255,255,255,0.5);
+        }
+
+        /* Spinner */
+        .spinner {
+            display: none; width: 24px; height: 24px;
+            border: 3px solid rgba(255,255,255,0.2);
+            border-top-color: #00d4ff; border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+        .spinner.active { display: inline-block; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* Match crops gallery */
+        .match-gallery { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
+        .match-gallery img {
+            width: 80px; height: 100px; object-fit: cover; border-radius: 6px;
+            border: 2px solid #4caf50;
+        }
+
+        /* Compare result */
+        .compare-result {
+            text-align: center; padding: 40px;
+        }
+        .sim-score {
+            font-size: 4rem; font-weight: 700; margin: 20px 0;
+        }
+        .sim-score.high { color: #4caf50; }
+        .sim-score.medium { color: #ff9800; }
+        .sim-score.low { color: #f44336; }
+
+        /* Video results */
+        .timeline { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+        .timeline-item {
+            display: flex; align-items: center; gap: 12px;
+            padding: 10px 15px; background: rgba(255,255,255,0.05);
+            border-radius: 8px; border-left: 3px solid #4caf50;
+        }
+        .timeline-ts { color: #00d4ff; font-weight: 600; min-width: 60px; }
+
+        .form-row { display: flex; gap: 10px; }
+        .form-row > div { flex: 1; }
+
+        /* Video frame strip */
+        .frame-thumb {
+            flex-shrink: 0; width: 100px; height: 70px; border-radius: 6px;
+            object-fit: cover; cursor: pointer; border: 2px solid transparent;
+            opacity: 0.7; transition: all 0.2s;
+        }
+        .frame-thumb:hover { opacity: 1; border-color: rgba(255,255,255,0.4); }
+        .frame-thumb.active { border-color: #00d4ff; opacity: 1; }
+        .frame-thumb.has-match { border-color: #4caf50; opacity: 0.9; }
+        .frame-thumb-wrap {
+            flex-shrink: 0; text-align: center; position: relative;
+        }
+        .frame-thumb-label {
+            font-size: 0.65rem; color: rgba(255,255,255,0.5); margin-top: 2px;
+        }
+        .frame-thumb-badge {
+            position: absolute; top: 2px; right: 2px;
+            background: #4caf50; color: #fff; border-radius: 8px;
+            padding: 1px 5px; font-size: 0.6rem; font-weight: 700;
+        }
+    </style>
+</head>
+<body>
+<div class="container" style="position: relative;">
+    <a href="/" class="back-link">← Back to Dashboard</a>
+    <header>
+        <h1>ReID Visual Search Experiment</h1>
+        <p>Re-Identification matching using CLIP-ReID, TransReID, SOLIDER-REID, DINOv2, and more</p>
+    </header>
+
+    <div class="tabs">
+        <button class="tab-btn active" onclick="switchTab('match')">Single Frame Match</button>
+        <button class="tab-btn" onclick="switchTab('compare')">1:1 Compare</button>
+        <button class="tab-btn" onclick="switchTab('video')">Video Search</button>
+    </div>
+
+    <!-- Model Status Bar -->
+    <div class="model-status" id="modelStatus">
+        <span class="status-dot none" id="statusDot"></span>
+        <span id="statusText">No model loaded</span>
+        <span style="margin-left:auto;">
+            <button class="btn btn-secondary" onclick="loadModels()" style="padding:5px 12px; font-size:0.8rem;">Refresh</button>
+        </span>
+    </div>
+
+    <!-- ======================== SINGLE FRAME MATCH TAB ======================== -->
+    <div class="tab-content active" id="tab-match">
+        <div class="match-layout">
+            <div>
+                <!-- Config -->
+                <div class="card">
+                    <h3>Model Config</h3>
+                    <label>ReID Model</label>
+                    <select id="matchModel"></select>
+                    <label>Domain</label>
+                    <select id="matchDomain">
+                        <option value="person">Person</option>
+                        <option value="vehicle">Vehicle</option>
+                    </select>
+                    <label>Match Threshold</label>
+                    <input type="number" id="matchThreshold" value="0.5" min="0" max="1" step="0.05">
+                    <label>Detection Confidence</label>
+                    <input type="number" id="matchConfThres" value="0.25" min="0" max="1" step="0.05">
+                    <label>Detection Mode</label>
+                    <select id="matchDetMode">
+                        <option value="prompt_free">Prompt-Free</option>
+                        <option value="text">Text-Prompted</option>
+                        <option value="onnx">Custom YOLOE (ONNX)</option>
+                    </select>
+                    <div id="matchTextClassesRow" style="display:none;">
+                        <label>Text Classes (comma-separated)</label>
+                        <input type="text" id="matchTextClasses" placeholder="person, car, truck">
+                    </div>
+                </div>
+
+                <!-- Reference Image -->
+                <div class="card">
+                    <h3>Reference Image</h3>
+                    <div class="upload-zone" id="refZone">
+                        <input type="file" accept="image/*" onchange="handleUpload(this, 'refPreview', 'refZone')">
+                        <div id="refPlaceholder">
+                            <div style="font-size: 2rem; margin-bottom: 8px;">+</div>
+                            <div class="upload-label">Upload reference (the person/vehicle to find)</div>
+                        </div>
+                        <img id="refPreview" style="display:none;">
+                    </div>
+                </div>
+
+                <!-- Target Image -->
+                <div class="card">
+                    <h3>Target Image</h3>
+                    <div class="upload-zone" id="targetZone">
+                        <input type="file" accept="image/*" onchange="handleUpload(this, 'targetPreview', 'targetZone')">
+                        <div id="targetPlaceholder">
+                            <div style="font-size: 2rem; margin-bottom: 8px;">+</div>
+                            <div class="upload-label">Upload target frame to search in</div>
+                        </div>
+                        <img id="targetPreview" style="display:none;">
+                    </div>
+                </div>
+
+                <button class="btn btn-primary" onclick="runMatch()" id="matchBtn" style="width:100%;">
+                    <span class="spinner" id="matchSpinner"></span>
+                    Run ReID Match
+                </button>
+            </div>
+
+            <!-- Results -->
+            <div>
+                <div class="card" id="matchResultCard" style="display:none;">
+                    <h3>Match Results</h3>
+                    <div class="timing-bar" id="matchTiming"></div>
+                    <div class="result-image-container" id="matchImageContainer" style="margin-top:10px;"></div>
+
+                    <div id="matchSummary" style="margin-top:15px;"></div>
+
+                    <h3 style="margin-top:20px;">Matched Crops</h3>
+                    <div class="match-gallery" id="matchGallery"></div>
+
+                    <h3 style="margin-top:20px;">All Detections</h3>
+                    <table class="results-table" id="matchTable">
+                        <thead>
+                            <tr><th>#</th><th>Class</th><th>Conf</th><th>Similarity</th><th>Match</th></tr>
+                        </thead>
+                        <tbody id="matchTableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ======================== 1:1 COMPARE TAB ======================== -->
+    <div class="tab-content" id="tab-compare">
+        <div class="card">
+            <h3>Model Config</h3>
+            <div class="form-row">
+                <div>
+                    <label>ReID Model</label>
+                    <select id="cmpModel"></select>
+                </div>
+                <div>
+                    <label>Domain</label>
+                    <select id="cmpDomain">
+                        <option value="person">Person</option>
+                        <option value="vehicle">Vehicle</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+        <div class="compare-layout">
+            <div class="card">
+                <h3>Image A</h3>
+                <div class="upload-zone" id="cmpZoneA">
+                    <input type="file" accept="image/*" onchange="handleUpload(this, 'cmpPreviewA', 'cmpZoneA')">
+                    <div id="cmpPlaceholderA">
+                        <div style="font-size: 2rem; margin-bottom: 8px;">+</div>
+                        <div class="upload-label">Upload first image</div>
+                    </div>
+                    <img id="cmpPreviewA" style="display:none;">
+                </div>
+            </div>
+            <div class="card">
+                <h3>Image B</h3>
+                <div class="upload-zone" id="cmpZoneB">
+                    <input type="file" accept="image/*" onchange="handleUpload(this, 'cmpPreviewB', 'cmpZoneB')">
+                    <div id="cmpPlaceholderB">
+                        <div style="font-size: 2rem; margin-bottom: 8px;">+</div>
+                        <div class="upload-label">Upload second image</div>
+                    </div>
+                    <img id="cmpPreviewB" style="display:none;">
+                </div>
+            </div>
+        </div>
+        <div style="text-align:center; margin-top:15px;">
+            <button class="btn btn-primary" onclick="runCompare()" id="cmpBtn">
+                <span class="spinner" id="cmpSpinner"></span>
+                Compare Images
+            </button>
+        </div>
+        <div class="card compare-result" id="cmpResult" style="display:none;">
+            <div style="color:rgba(255,255,255,0.5); font-size:0.9rem;" id="cmpModelLabel"></div>
+            <div class="sim-score" id="cmpScore"></div>
+            <div style="color:rgba(255,255,255,0.5);" id="cmpVerdict"></div>
+            <div id="cmpTime" style="margin-top:10px; font-size:0.8rem; color:rgba(255,255,255,0.3);"></div>
+        </div>
+    </div>
+
+    <!-- ======================== VIDEO SEARCH TAB ======================== -->
+    <div class="tab-content" id="tab-video">
+        <div class="match-layout">
+            <div>
+                <div class="card">
+                    <h3>Model Config</h3>
+                    <label>ReID Model</label>
+                    <select id="vidModel"></select>
+                    <label>Domain</label>
+                    <select id="vidDomain">
+                        <option value="person">Person</option>
+                        <option value="vehicle">Vehicle</option>
+                    </select>
+                    <label>Match Threshold</label>
+                    <input type="number" id="vidThreshold" value="0.5" min="0" max="1" step="0.05">
+                    <label>Detection Confidence</label>
+                    <input type="number" id="vidConfThres" value="0.25" min="0" max="1" step="0.05">
+                    <label>Detection Mode</label>
+                    <select id="vidDetMode">
+                        <option value="prompt_free">Prompt-Free</option>
+                        <option value="text">Text-Prompted</option>
+                        <option value="onnx">Custom YOLOE (ONNX)</option>
+                    </select>
+                    <div class="form-row">
+                        <div>
+                            <label>Sample FPS</label>
+                            <input type="number" id="vidSampleFps" value="1" min="0.1" max="30" step="0.5">
+                        </div>
+                        <div>
+                            <label>Max Frames</label>
+                            <input type="number" id="vidMaxFrames" value="50" min="1" max="500">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h3>Reference Image</h3>
+                    <div class="upload-zone" id="vidRefZone">
+                        <input type="file" accept="image/*" onchange="handleUpload(this, 'vidRefPreview', 'vidRefZone')">
+                        <div id="vidRefPlaceholder">
+                            <div style="font-size: 2rem; margin-bottom: 8px;">+</div>
+                            <div class="upload-label">Upload reference image</div>
+                        </div>
+                        <img id="vidRefPreview" style="display:none;">
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h3>Video File</h3>
+                    <div class="upload-zone" id="vidFileZone">
+                        <input type="file" accept="video/*" onchange="handleVideoUpload(this)">
+                        <div id="vidFilePlaceholder">
+                            <div style="font-size: 2rem; margin-bottom: 8px;">+</div>
+                            <div class="upload-label">Upload video to search through</div>
+                        </div>
+                        <div id="vidFileName" style="display:none; color:#00d4ff; font-size:0.9rem;"></div>
+                    </div>
+                </div>
+
+                <button class="btn btn-primary" onclick="runVideoMatch()" id="vidBtn" style="width:100%;">
+                    <span class="spinner" id="vidSpinner"></span>
+                    Search Video
+                </button>
+            </div>
+
+            <div>
+                <div class="card" id="vidResultCard" style="display:none;">
+                    <h3>Video Search Results</h3>
+                    <div id="vidSummary" style="margin-bottom:15px;"></div>
+
+                    <!-- Filter controls -->
+                    <div style="display:flex; gap:10px; align-items:center; margin-bottom:12px;">
+                        <button class="btn btn-secondary" id="vidFilterAll" onclick="filterVidFrames('all')" style="padding:5px 12px; font-size:0.8rem;">All Frames</button>
+                        <button class="btn btn-primary" id="vidFilterMatch" onclick="filterVidFrames('matches')" style="padding:5px 12px; font-size:0.8rem;">Matches Only</button>
+                        <span style="margin-left:auto; font-size:0.8rem; color:rgba(255,255,255,0.4);" id="vidFrameCount"></span>
+                    </div>
+
+                    <!-- Frame strip (thumbnails) -->
+                    <div id="vidFrameStrip" style="display:flex; gap:6px; overflow-x:auto; padding:8px 0; margin-bottom:15px;"></div>
+
+                    <!-- Active frame viewer -->
+                    <div id="vidActiveFrame" style="display:none;">
+                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                            <div>
+                                <strong id="vidActiveTitle" style="color:#00d4ff;"></strong>
+                                <span id="vidActiveInfo" style="margin-left:10px; font-size:0.85rem; color:rgba(255,255,255,0.5);"></span>
+                            </div>
+                            <div style="display:flex; gap:6px;">
+                                <button class="btn btn-secondary" onclick="vidNavFrame(-1)" style="padding:4px 10px; font-size:0.8rem;">Prev</button>
+                                <button class="btn btn-secondary" onclick="vidNavFrame(1)" style="padding:4px 10px; font-size:0.8rem;">Next</button>
+                            </div>
+                        </div>
+                        <div class="result-image-container" id="vidFrameImage"></div>
+
+                        <!-- Match crops for this frame -->
+                        <div id="vidFrameCrops" style="margin-top:10px;"></div>
+
+                        <!-- Detection table for this frame -->
+                        <table class="results-table" id="vidFrameTable" style="margin-top:10px;">
+                            <thead>
+                                <tr><th>Class</th><th>Conf</th><th>Similarity</th><th>Match</th></tr>
+                            </thead>
+                            <tbody id="vidFrameTableBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// ---- State ----
+let uploadedFiles = {};  // key -> File
+let availableModels = [];
+
+// ---- Init ----
+document.addEventListener('DOMContentLoaded', loadModels);
+
+function loadModels() {
+    fetch('/reid/models')
+        .then(r => r.json())
+        .then(data => {
+            availableModels = data.models || [];
+            const loaded = data.loaded;
+
+            // Populate all model selects
+            ['matchModel', 'cmpModel', 'vidModel'].forEach(id => {
+                const sel = document.getElementById(id);
+                sel.innerHTML = '';
+                availableModels.forEach(m => {
+                    const opt = document.createElement('option');
+                    opt.value = m.key;
+                    opt.textContent = `${m.name} (${m.embed_dim}d) — ${m.domains.join(', ')}`;
+                    sel.appendChild(opt);
+                });
+                if (availableModels.length === 0) {
+                    sel.innerHTML = '<option value="">No models available</option>';
+                }
+            });
+
+            // Update status
+            const dot = document.getElementById('statusDot');
+            const text = document.getElementById('statusText');
+            if (loaded) {
+                dot.className = 'status-dot loaded';
+                const info = availableModels.find(m => m.key === loaded.model_key);
+                text.textContent = `Loaded: ${info ? info.name : loaded.model_key} (${loaded.domain}, ${loaded.embed_dim}d)`;
+            } else {
+                dot.className = 'status-dot none';
+                text.textContent = `No model loaded — ${availableModels.length} available`;
+            }
+        })
+        .catch(err => {
+            document.getElementById('statusText').textContent = 'Error loading models: ' + err;
+        });
+}
+
+// ---- Tab switching ----
+function switchTab(name) {
+    document.querySelectorAll('.tab-btn').forEach((b, i) => {
+        b.classList.toggle('active', b.textContent.toLowerCase().includes(name.substring(0, 4)));
+    });
+    document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+    document.getElementById('tab-' + name).classList.add('active');
+}
+
+// ---- Upload handling ----
+function handleUpload(input, previewId, zoneId) {
+    const file = input.files[0];
+    if (!file) return;
+    uploadedFiles[previewId] = file;
+
+    const reader = new FileReader();
+    reader.onload = e => {
+        const img = document.getElementById(previewId);
+        img.src = e.target.result;
+        img.style.display = 'block';
+        document.getElementById(zoneId).classList.add('has-image');
+        // Hide placeholder
+        const ph = document.getElementById(zoneId).querySelector('[id$="Placeholder"]');
+        if (ph) ph.style.display = 'none';
+    };
+    reader.readAsDataURL(file);
+}
+
+function handleVideoUpload(input) {
+    const file = input.files[0];
+    if (!file) return;
+    uploadedFiles['videoFile'] = file;
+    document.getElementById('vidFileName').textContent = file.name + ' (' + (file.size / 1024 / 1024).toFixed(1) + ' MB)';
+    document.getElementById('vidFileName').style.display = 'block';
+    document.getElementById('vidFilePlaceholder').style.display = 'none';
+}
+
+// ---- Detection mode toggle ----
+document.getElementById('matchDetMode').addEventListener('change', function() {
+    document.getElementById('matchTextClassesRow').style.display =
+        this.value === 'text' ? 'block' : 'none';
+});
+
+// ---- Single Frame Match ----
+async function runMatch() {
+    const refFile = uploadedFiles['refPreview'];
+    const targetFile = uploadedFiles['targetPreview'];
+    if (!refFile || !targetFile) {
+        alert('Please upload both a reference and target image.');
+        return;
+    }
+
+    const btn = document.getElementById('matchBtn');
+    const spinner = document.getElementById('matchSpinner');
+    btn.disabled = true;
+    spinner.classList.add('active');
+
+    const fd = new FormData();
+    fd.append('reference', refFile);
+    fd.append('target', targetFile);
+    fd.append('model_key', document.getElementById('matchModel').value);
+    fd.append('domain', document.getElementById('matchDomain').value);
+    fd.append('threshold', document.getElementById('matchThreshold').value);
+    fd.append('conf_thres', document.getElementById('matchConfThres').value);
+    fd.append('detection_mode', document.getElementById('matchDetMode').value);
+    if (document.getElementById('matchDetMode').value === 'text') {
+        fd.append('text_classes', document.getElementById('matchTextClasses').value);
+    }
+
+    // Show progress
+    const card = document.getElementById('matchResultCard');
+    card.style.display = 'block';
+    document.getElementById('matchImageContainer').innerHTML =
+        '<div style="padding:40px; text-align:center; color:#00d4ff;">Processing... First run loads models (~30-60s). Please wait.</div>';
+    document.getElementById('matchTiming').innerHTML = '';
+    document.getElementById('matchSummary').innerHTML = '';
+    document.getElementById('matchGallery').innerHTML = '';
+    document.getElementById('matchTableBody').innerHTML = '';
+
+    try {
+        const resp = await fetch('/reid/match', { method: 'POST', body: fd });
+        const data = await resp.json();
+
+        if (data.error) {
+            document.getElementById('matchImageContainer').innerHTML =
+                `<div style="padding:40px; text-align:center; color:#f44336;">Error: ${data.error}</div>`;
+            return;
+        }
+
+        if (data.status === 'no_detections' || data.status === 'no_valid_crops') {
+            document.getElementById('matchImageContainer').innerHTML =
+                '<div style="padding:40px; text-align:center; color:#ff9800;">' + data.message + '</div>';
+            document.getElementById('matchTiming').innerHTML = '';
+            document.getElementById('matchSummary').innerHTML = '';
+            document.getElementById('matchGallery').innerHTML = '';
+            document.getElementById('matchTableBody').innerHTML = '';
+            return;
+        }
+
+        // Annotated image
+        document.getElementById('matchImageContainer').innerHTML =
+            `<img src="${data.annotated_image}?t=${Date.now()}" alt="Annotated result">`;
+
+        // Timing
+        const t = data.timing;
+        document.getElementById('matchTiming').innerHTML =
+            `Detection: ${t.detection}s | ReID: ${t.reid}s | Total: ${t.total}s`;
+
+        // Summary
+        const s = data.summary;
+        document.getElementById('matchSummary').innerHTML =
+            `<strong>${s.matches}</strong> match${s.matches !== 1 ? 'es' : ''} out of <strong>${s.total_detections}</strong> detections ` +
+            `(threshold: ${s.threshold}, best: ${s.best_similarity}) — ${s.model} / ${s.domain}`;
+
+        // Match crops gallery
+        const gallery = document.getElementById('matchGallery');
+        gallery.innerHTML = '';
+        (data.match_crops || []).forEach(url => {
+            const img = document.createElement('img');
+            img.src = url + '?t=' + Date.now();
+            gallery.appendChild(img);
+        });
+
+        // Table
+        const tbody = document.getElementById('matchTableBody');
+        tbody.innerHTML = '';
+        (data.results || []).forEach((r, i) => {
+            const simColor = r.similarity >= 0.7 ? '#4caf50' : r.similarity >= 0.4 ? '#ff9800' : '#f44336';
+            const simPct = Math.round(r.similarity * 100);
+            tbody.innerHTML += `<tr>
+                <td>${i + 1}</td>
+                <td>${r.class}</td>
+                <td>${r.confidence}</td>
+                <td>
+                    <span style="color:${simColor}; font-weight:600;">${r.similarity}</span>
+                    <span class="sim-bar"><span class="sim-bar-fill" style="width:${simPct}%; background:${simColor};"></span></span>
+                </td>
+                <td><span class="match-badge ${r.match ? 'yes' : 'no'}">${r.match ? 'MATCH' : 'NO'}</span></td>
+            </tr>`;
+        });
+    } catch (err) {
+        document.getElementById('matchImageContainer').innerHTML =
+            `<div style="padding:40px; text-align:center; color:#f44336;">Error: ${err}</div>`;
+    } finally {
+        btn.disabled = false;
+        spinner.classList.remove('active');
+        loadModels();  // Refresh model status
+    }
+}
+
+// ---- 1:1 Compare ----
+async function runCompare() {
+    const fileA = uploadedFiles['cmpPreviewA'];
+    const fileB = uploadedFiles['cmpPreviewB'];
+    if (!fileA || !fileB) {
+        alert('Please upload both images.');
+        return;
+    }
+
+    const btn = document.getElementById('cmpBtn');
+    const spinner = document.getElementById('cmpSpinner');
+    btn.disabled = true;
+    spinner.classList.add('active');
+
+    const fd = new FormData();
+    fd.append('image_a', fileA);
+    fd.append('image_b', fileB);
+    fd.append('model_key', document.getElementById('cmpModel').value);
+    fd.append('domain', document.getElementById('cmpDomain').value);
+
+    try {
+        const resp = await fetch('/reid/compare', { method: 'POST', body: fd });
+        const data = await resp.json();
+
+        const card = document.getElementById('cmpResult');
+        card.style.display = 'block';
+
+        const sim = data.similarity;
+        const scoreEl = document.getElementById('cmpScore');
+        scoreEl.textContent = sim.toFixed(4);
+        scoreEl.className = 'sim-score ' + (sim >= 0.7 ? 'high' : sim >= 0.4 ? 'medium' : 'low');
+
+        document.getElementById('cmpModelLabel').textContent = `${data.model} / ${data.domain}`;
+        document.getElementById('cmpVerdict').textContent =
+            sim >= 0.7 ? 'Likely same identity' : sim >= 0.4 ? 'Uncertain — may be same identity' : 'Likely different identities';
+        document.getElementById('cmpTime').textContent = `Completed in ${data.time}s`;
+    } catch (err) {
+        document.getElementById('cmpResult').style.display = 'block';
+        document.getElementById('cmpScore').textContent = 'Error';
+        document.getElementById('cmpScore').className = 'sim-score low';
+        document.getElementById('cmpVerdict').textContent = String(err);
+    } finally {
+        btn.disabled = false;
+        spinner.classList.remove('active');
+        loadModels();
+    }
+}
+
+// ---- Video Search ----
+let vidFrameData = [];     // All frame results from API
+let vidFilteredIdx = [];   // Indices into vidFrameData for current filter
+let vidCurrentIdx = 0;     // Current position in vidFilteredIdx
+let vidFilterMode = 'all';
+
+async function runVideoMatch() {
+    const refFile = uploadedFiles['vidRefPreview'];
+    const videoFile = uploadedFiles['videoFile'];
+    if (!refFile || !videoFile) {
+        alert('Please upload both a reference image and video.');
+        return;
+    }
+
+    const btn = document.getElementById('vidBtn');
+    const spinner = document.getElementById('vidSpinner');
+    btn.disabled = true;
+    spinner.classList.add('active');
+
+    // Show progress
+    const card = document.getElementById('vidResultCard');
+    card.style.display = 'block';
+    document.getElementById('vidSummary').innerHTML =
+        '<span style="color:#00d4ff;">Processing video... This may take a while depending on frame count.</span>';
+    document.getElementById('vidFrameStrip').innerHTML = '';
+    document.getElementById('vidActiveFrame').style.display = 'none';
+
+    const fd = new FormData();
+    fd.append('reference', refFile);
+    fd.append('video', videoFile);
+    fd.append('model_key', document.getElementById('vidModel').value);
+    fd.append('domain', document.getElementById('vidDomain').value);
+    fd.append('threshold', document.getElementById('vidThreshold').value);
+    fd.append('conf_thres', document.getElementById('vidConfThres').value);
+    fd.append('detection_mode', document.getElementById('vidDetMode').value);
+    fd.append('sample_fps', document.getElementById('vidSampleFps').value);
+    fd.append('max_frames', document.getElementById('vidMaxFrames').value);
+
+    try {
+        const resp = await fetch('/reid/match_video', { method: 'POST', body: fd });
+        const data = await resp.json();
+
+        if (data.error) {
+            document.getElementById('vidSummary').innerHTML =
+                `<span style="color:#f44336;">Error: ${data.error}</span>`;
+            return;
+        }
+
+        // Summary
+        document.getElementById('vidSummary').innerHTML =
+            `Processed <strong>${data.frames_processed}</strong> of ${data.total_frames} frames ` +
+            `(${data.video_fps} FPS video, sampled at ${data.sample_fps} FPS) &mdash; ` +
+            `<strong style="color:#4caf50;">${data.frames_with_matches}</strong> frames with matches &mdash; ` +
+            `${data.model} / ${data.domain} &mdash; ${data.time}s`;
+
+        // Store frame data
+        vidFrameData = data.frame_results || [];
+
+        if (vidFrameData.length === 0) {
+            document.getElementById('vidFrameStrip').innerHTML =
+                '<div style="padding:10px; color:#ff9800;">No frames processed.</div>';
+            return;
+        }
+
+        // Build frame strip + apply filter
+        filterVidFrames('all');
+
+        // Auto-select first frame with matches, or first frame
+        const firstMatch = vidFrameData.findIndex(f => f.has_matches);
+        showVidFrame(firstMatch >= 0 ? firstMatch : 0);
+
+    } catch (err) {
+        document.getElementById('vidSummary').innerHTML = `<span style="color:#f44336;">Error: ${err}</span>`;
+    } finally {
+        btn.disabled = false;
+        spinner.classList.remove('active');
+        loadModels();
+    }
+}
+
+function filterVidFrames(mode) {
+    vidFilterMode = mode;
+
+    // Update filter button styles
+    document.getElementById('vidFilterAll').className =
+        'btn ' + (mode === 'all' ? 'btn-primary' : 'btn-secondary');
+    document.getElementById('vidFilterMatch').className =
+        'btn ' + (mode === 'matches' ? 'btn-primary' : 'btn-secondary');
+
+    // Build filtered index list
+    vidFilteredIdx = [];
+    vidFrameData.forEach((f, i) => {
+        if (mode === 'all' || f.has_matches) vidFilteredIdx.push(i);
+    });
+
+    // Frame count
+    document.getElementById('vidFrameCount').textContent =
+        `${vidFilteredIdx.length} frame${vidFilteredIdx.length !== 1 ? 's' : ''}`;
+
+    // Build thumbnail strip
+    const strip = document.getElementById('vidFrameStrip');
+    strip.innerHTML = '';
+
+    vidFilteredIdx.forEach((dataIdx, displayIdx) => {
+        const f = vidFrameData[dataIdx];
+        const wrap = document.createElement('div');
+        wrap.className = 'frame-thumb-wrap';
+
+        const img = document.createElement('img');
+        img.className = 'frame-thumb' + (f.has_matches ? ' has-match' : '');
+        img.src = f.annotated_image + '?t=' + Date.now();
+        img.dataset.displayIdx = displayIdx;
+        img.onclick = () => showVidFrame(dataIdx);
+
+        wrap.appendChild(img);
+
+        // Timestamp label
+        const lbl = document.createElement('div');
+        lbl.className = 'frame-thumb-label';
+        lbl.textContent = formatTime(f.timestamp);
+        wrap.appendChild(lbl);
+
+        // Match badge
+        if (f.matches_count > 0) {
+            const badge = document.createElement('div');
+            badge.className = 'frame-thumb-badge';
+            badge.textContent = f.matches_count;
+            wrap.appendChild(badge);
+        }
+
+        strip.appendChild(wrap);
+    });
+}
+
+function showVidFrame(dataIdx) {
+    if (dataIdx < 0 || dataIdx >= vidFrameData.length) return;
+    vidCurrentIdx = dataIdx;
+
+    const f = vidFrameData[dataIdx];
+    document.getElementById('vidActiveFrame').style.display = 'block';
+
+    // Title
+    document.getElementById('vidActiveTitle').textContent =
+        `Frame #${f.frame_index} @ ${formatTime(f.timestamp)}`;
+    document.getElementById('vidActiveInfo').textContent =
+        `${f.detections} detection${f.detections !== 1 ? 's' : ''}, ${f.matches_count} match${f.matches_count !== 1 ? 'es' : ''}`;
+
+    // Annotated image
+    document.getElementById('vidFrameImage').innerHTML =
+        `<img src="${f.annotated_image}?t=${Date.now()}" alt="Frame ${f.frame_index}">`;
+
+    // Match crops
+    const cropsDiv = document.getElementById('vidFrameCrops');
+    if (f.match_crops && f.match_crops.length > 0) {
+        cropsDiv.innerHTML = '<div style="font-size:0.85rem; color:#4caf50; margin-bottom:6px;">Matched crops:</div>';
+        const gallery = document.createElement('div');
+        gallery.className = 'match-gallery';
+        f.match_crops.forEach(url => {
+            const img = document.createElement('img');
+            img.src = url + '?t=' + Date.now();
+            gallery.appendChild(img);
+        });
+        cropsDiv.appendChild(gallery);
+    } else {
+        cropsDiv.innerHTML = '';
+    }
+
+    // Detection table
+    const tbody = document.getElementById('vidFrameTableBody');
+    tbody.innerHTML = '';
+    (f.results || []).forEach(r => {
+        const simColor = r.similarity >= 0.7 ? '#4caf50' : r.similarity >= 0.4 ? '#ff9800' : '#f44336';
+        const simPct = Math.round(r.similarity * 100);
+        tbody.innerHTML += `<tr>
+            <td>${r.class}</td>
+            <td>${r.confidence}</td>
+            <td>
+                <span style="color:${simColor}; font-weight:600;">${r.similarity}</span>
+                <span class="sim-bar"><span class="sim-bar-fill" style="width:${simPct}%; background:${simColor};"></span></span>
+            </td>
+            <td><span class="match-badge ${r.match ? 'yes' : 'no'}">${r.match ? 'MATCH' : 'NO'}</span></td>
+        </tr>`;
+    });
+
+    // Highlight active thumbnail
+    document.querySelectorAll('.frame-thumb').forEach(el => el.classList.remove('active'));
+    const activeThumb = document.querySelector(`.frame-thumb[data-displayIdx="${vidFilteredIdx.indexOf(dataIdx)}"]`);
+    if (activeThumb) {
+        activeThumb.classList.add('active');
+        activeThumb.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+    }
+}
+
+function vidNavFrame(delta) {
+    // Navigate within filtered frames
+    const currentFilterPos = vidFilteredIdx.indexOf(vidCurrentIdx);
+    if (currentFilterPos < 0) return;
+    const newFilterPos = currentFilterPos + delta;
+    if (newFilterPos >= 0 && newFilterPos < vidFilteredIdx.length) {
+        showVidFrame(vidFilteredIdx[newFilterPos]);
+    }
+}
+
+function formatTime(seconds) {
+    const m = Math.floor(seconds / 60);
+    const s = Math.floor(seconds % 60);
+    return `${m}:${s.toString().padStart(2, '0')}`;
+}
+</script>
+</body>
+</html>

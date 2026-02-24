@@ -1,0 +1,59 @@
+app:
+  max_upload_mb: 200
+  log_level: INFO
+
+indexing:
+  fps: 1
+  conf_thres: 0.25
+  frame_interval_limit: 10
+
+models:
+  detector:
+    type: yoloe_prompt_free
+    weights: yoloe-11s-seg-pf.pt
+  verifier:
+    enabled: false
+    type: grounding_dino
+    model_name: groundingdino_swinb_cogcoor
+    conf_threshold: 0.35
+  embeddings:
+    use_openclip: false
+    openclip_model: ViT-B-32
+    openclip_pretrained: laion2b_s34b_b79k
+    use_qwen3_vl_embed: true
+    qwen3_embed_model: Qwen/Qwen3-VL-Embedding-2B
+    qwen3_embed_dim: 2048
+    use_dinov2: true
+    dinov2_model: facebook/dinov2-base
+    dinov2_embed_dim: 768
+  captioner:
+    enabled: true
+    model_id: Qwen/Qwen2-VL-2B-Instruct
+    min_interval_sec: 2.0
+  ocr:
+    enabled: true
+    engine: paddleocr
+  tracker:
+    enabled: true
+    type: bytetrack
+    track_buffer: 30
+    track_thresh: 0.5
+    match_thresh: 0.8
+  license_plate:
+    enabled: false
+    detector_model: yolov8n
+    ocr_engine: paddleocr
+    min_plate_width: 50
+  reranker:
+    enabled: false
+    model_id: Qwen/Qwen2.5-VL-3B-Instruct
+    rerank_top_k: 100
+
+qdrant:
+  objects_collection: yoloe_objects
+  frames_collection: yoloe_frames
+
+live:
+  fps: 1
+  conf_thres: 0.25
+  max_events: 200

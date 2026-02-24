@@ -1,0 +1,37 @@
+# YOLOE Web Dashboard Requirements
+# ================================
+
+# Core ML Framework
+ultralytics>=8.4.0
+
+# Web Framework
+flask>=2.0.0
+
+# Image Processing
+opencv-python-headless>=4.6.0
+numpy>=1.21.0
+pillow>=9.0.0
+
+# System Monitoring
+psutil>=5.9.0
+
+# Deep Learning (usually installed with ultralytics)
+torch>=2.0.0
+torchvision>=0.15.0
+
+# Vector Search + Embeddings
+qdrant-client>=1.7.0
+transformers>=4.36.0
+
+# Optional (better embeddings / OCR)
+open-clip-torch>=2.24.0
+paddleocr>=2.7.0
+
+# Advanced Features
+groundingdino-py>=0.1.0  # Grounding DINO verifier
+lap>=0.4.0  # ByteTrack multi-object tracking
+shapely>=2.0.0  # Spatial zones and geometry
+scipy>=1.10.0  # Distance calculations for reranking
+
+# Config
+pyyaml>=6.0.0

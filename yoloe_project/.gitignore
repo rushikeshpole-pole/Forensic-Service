@@ -1,0 +1,59 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+env/
+venv/
+.venv/
+
+# Model files (too large for GitHub)
+*.pt
+*.pth
+*.onnx
+*.trt
+
+# Large data files
+*.ts
+uploads/
+detection_results/
+index_data/
+runs/
+output/
+results/
+
+# Temporary files
+tmp_*.json
+tmp_*.txt
+server_latency.txt
+*.log
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Claude AI local settings
+.claude/
+
+# Partial/temp ONNX files
+model.onnx.*
+
+# Processed data & test datasets
+benchmark_data/
+reid_output/
+YOLOE_TEST_IMAGES/
+DJI_Drone_ImageDataset/
+visual_search_matches/
+reference_images/
+test_images/
+
+# Backup zips
+*.zip
+
+# Runtime index state
+index_data/index_manifest.json
+index_data/index_jobs.json
+index_data/live_events.json
