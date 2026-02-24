@@ -1,0 +1,71 @@
+# Open-World Video Search & Live Alert System Requirements
+
+# Deep Learning Frameworks
+torch==2.1.2
+torchvision==0.16.2
+torchaudio==2.1.2
+
+# Computer Vision & Detection
+ultralytics>=8.4.0
+opencv-python-headless>=4.8.0
+pillow>=10.0.0
+supervision
+groundingdino-py
+
+# Multimodal Models
+transformers>=4.40.0
+accelerate
+timm
+einops
+open-clip-torch
+qwen-vl-utils
+tiktoken
+transformers-stream-generator
+
+# OCR
+paddlepaddle-gpu
+paddleocr
+
+# Object Tracking
+lap
+cython-bbox
+filterpy
+
+# Vector Database
+qdrant-client
+
+# Video Processing
+av
+decord
+imageio
+imageio-ffmpeg
+
+# Web Frameworks
+flask>=3.0.0
+flask-cors
+fastapi>=0.104.0
+uvicorn[standard]
+python-multipart
+websockets
+
+# Data Processing
+numpy>=1.24.0
+scipy
+scikit-image
+pandas
+
+# Utilities
+requests
+tqdm
+psutil
+pyyaml
+python-dotenv
+aiofiles
+redis
+
+# Development
+jupyter
+notebook
+ipywidgets
+matplotlib
+seaborn

@@ -1,0 +1,114 @@
+# Open-World Video Search & Live Alert System Configuration
+
+# Video Indexing Settings
+indexing:
+  fps: 1  # Frames per second to extract
+  confidence_threshold: 0.25
+  batch_size: 8
+  max_workers: 4
+
+# Detection Models
+detection:
+  yoloe:
+    model: "yoloe-11s-seg-pf.pt"
+    device: "cuda:0"
+    conf_threshold: 0.25
+    iou_threshold: 0.45
+
+  grounding_dino:
+    model: "IDEA-Research/grounding-dino-base"
+    device: "cuda:0"
+    conf_threshold: 0.35
+    box_threshold: 0.30
+    text_threshold: 0.25
+
+# Embedding Models
+embeddings:
+  openclip:
+    model: "ViT-B-32"
+    pretrained: "openai"
+    device: "cuda:0"
+
+  qwen_vl:
+    model: "Qwen/Qwen-VL-Chat"
+    device: "cuda:0"
+    max_length: 512
+
+# OCR Settings
+ocr:
+  paddleocr:
+    use_angle_cls: true
+    lang: "en"
+    use_gpu: true
+    show_log: false
+
+  license_plate:
+    enabled: true
+    region: "us"
+
+# Object Tracking
+tracking:
+  bytetrack:
+    track_thresh: 0.5
+    track_buffer: 30
+    match_thresh: 0.8
+    min_box_area: 10
+
+# Vector Database
+vector_db:
+  qdrant:
+    host: "localhost"
+    port: 6333
+    collection_objects: "objects"
+    collection_frames: "frames"
+    vector_size: 512
+    distance: "Cosine"
+
+# Storage Paths
+storage:
+  videos: "/workspace/data/videos"
+  frames: "/workspace/data/frames"
+  crops: "/workspace/data/crops"
+  thumbnails: "/workspace/data/thumbnails"
+  models: "/workspace/models"
+  metadata: "/workspace/metadata"
+  logs: "/workspace/logs"
+
+# Live Stream Settings
+live_stream:
+  fps: 1
+  buffer_size: 30
+  reconnect_attempts: 5
+  reconnect_delay: 5
+
+# Rules Engine
+rules:
+  - name: "person_with_ladder"
+    condition: "person AND ladder"
+    action: "alert"
+
+  - name: "vehicle_in_restricted_zone"
+    condition: "vehicle IN zone_1"
+    action: "alert"
+
+  - name: "stationary_object"
+    condition: "object.stationary > 60"
+    action: "alert"
+
+  - name: "no_people_in_zone"
+    condition: "NOT person IN zone_2"
+    action: "alert"
+
+# API Settings
+api:
+  host: "0.0.0.0"
+  port: 8000
+  debug: false
+  cors_enabled: true
+  max_upload_size: 1073741824  # 1GB
+
+# Logging
+logging:
+  level: "INFO"
+  format: "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
+  file: "/workspace/logs/app.log"

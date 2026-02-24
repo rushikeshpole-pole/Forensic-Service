@@ -1,0 +1,40 @@
+version: '3.8'
+
+services:
+  multimodal_detection:
+    image: multimodal_detection:1.0
+    container_name: multimodal_container
+    runtime: nvidia
+    environment:
+      - NVIDIA_VISIBLE_DEVICES=all
+      - NVIDIA_DRIVER_CAPABILITIES=compute,utility
+    volumes:
+      - ./workspace:/workspace
+      - ./data:/workspace/data
+      - ./models:/workspace/models
+      - ./src:/workspace/src
+    ports:
+      - "8000:8000"  # Flask/FastAPI
+      - "8080:8080"  # Alternative service
+      - "8888:8888"  # Jupyter
+      - "6333:6333"  # Qdrant
+    stdin_open: true
+    tty: true
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+    command: /bin/bash
+
+  qdrant:
+    image: qdrant/qdrant:latest
+    container_name: qdrant_db
+    ports:
+      - "6334:6333"
+      - "6335:6334"
+    volumes:
+      - ./qdrant_storage:/qdrant/storage
+    restart: unless-stopped

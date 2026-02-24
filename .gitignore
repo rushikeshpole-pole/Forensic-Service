@@ -1,0 +1,17 @@
+# Claude AI local settings
+.claude/
+
+# Backup & zip files
+*.zip
+
+# Uploaded test datasets
+test_dataset_reid/
+
+# Logs
+*.log
+build.log
+
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
