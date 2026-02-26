@@ -15,3 +15,12 @@ build.log
 __pycache__/
 *.pyc
 *.pyo
+
+# Docker volume data
+rabbitmq_data/
+redis_data/
+mongodb_data/
+qdrant_storage/
+
+# Service environment files (contain credentials)
+services/forensic-gpu-worker/.env

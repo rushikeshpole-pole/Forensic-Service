@@ -1,0 +1,262 @@
+from __future__ import annotations
+import json
+import logging
+import os
+import queue
+import threading
+import time
+from typing import Optional
+
+import pika
+import pika.exceptions
+
+logger = logging.getLogger(__name__)
+
+TASK_QUEUE = os.environ.get("TASK_QUEUE", "forensic.tasks")
+STATUS_EXCHANGE = os.environ.get("STATUS_EXCHANGE", "forensic.events")
+STATUS_ROUTING_KEY = os.environ.get("STATUS_ROUTING_KEY", "forensic.status.update")
+
+# Internal task queue between IO thread and GPU thread
+# maxsize=2 means we hold at most 1 task being processed + 1 prefetched
+_task_queue: queue.Queue = queue.Queue(maxsize=2)
+
+
+class ForensicWorker:
+    """
+    RabbitMQ consumer using pika SelectConnection (async IO) with a
+    separate GPU worker thread.
+
+    DESIGN:
+    - IO Thread:  pika event loop. Receives messages, puts them on
+                  _task_queue, ACKs immediately after enqueue.
+    - GPU Thread: Pulls tasks from _task_queue, runs inference pipeline.
+    - prefetch_count=1 ensures only 1 message is unacked at a time on
+                  the broker side (backpressure).
+    - ACK BEFORE processing: the message is acked before GPU work starts,
+                  so broker doesn't redeliver on long GPU tasks.
+                  Failed tasks are handled via MongoDB + status publish.
+    """
+
+    def __init__(self, models, qdrant, mongodb, redis_client):
+        self._models = models
+        self._qdrant = qdrant
+        self._mongodb = mongodb
+        self._redis = redis_client
+
+        self._connection: Optional[pika.SelectConnection] = None
+        self._channel = None
+        self._stopping = False
+        self._reconnect_delay = 5
+
+    # ------------------------------------------------------------------
+    # Status publisher (called from GPU thread)
+    # ------------------------------------------------------------------
+
+    def _publish_status(self, status_dict: dict) -> None:
+        """
+        Publish status update to RabbitMQ status exchange.
+        Best-effort: logs warning on failure but does not raise.
+        Uses a separate blocking connection to avoid threading issues
+        with the SelectConnection IO loop.
+        """
+        try:
+            params = pika.URLParameters(os.environ["RABBITMQ_URL"])
+            conn = pika.BlockingConnection(params)
+            ch = conn.channel()
+            ch.exchange_declare(
+                exchange=STATUS_EXCHANGE,
+                exchange_type="topic",
+                durable=True,
+                passive=False,
+            )
+            ch.basic_publish(
+                exchange=STATUS_EXCHANGE,
+                routing_key=STATUS_ROUTING_KEY,
+                body=json.dumps(status_dict),
+                properties=pika.BasicProperties(
+                    content_type="application/json",
+                    delivery_mode=2,  # persistent
+                ),
+            )
+            conn.close()
+        except Exception as e:
+            logger.warning(f"Could not publish status: {e}")
+
+    # ------------------------------------------------------------------
+    # GPU worker thread
+    # ------------------------------------------------------------------
+
+    def _gpu_worker_thread(self) -> None:
+        """
+        Long-running thread. Pulls tasks from internal queue and processes.
+        Runs process_image or process_video depending on file_type.
+        """
+        from pipeline.process_image import process_image
+        from pipeline.process_video import process_video
+
+        logger.info("GPU worker thread started")
+
+        while not self._stopping:
+            try:
+                task = _task_queue.get(timeout=1.0)
+            except queue.Empty:
+                continue
+
+            try:
+                file_type = task.get("file_type", "image").lower()
+                logger.info(
+                    f"GPU processing task_id={task['task_id']} "
+                    f"media_id={task['media_id']} type={file_type}"
+                )
+
+                if file_type == "video":
+                    process_video(
+                        task=task,
+                        models=self._models,
+                        qdrant=self._qdrant,
+                        mongodb=self._mongodb,
+                        redis_client=self._redis,
+                        status_pub=self._publish_status,
+                    )
+                else:
+                    process_image(
+                        task=task,
+                        models=self._models,
+                        qdrant=self._qdrant,
+                        mongodb=self._mongodb,
+                        status_pub=self._publish_status,
+                    )
+
+            except Exception as e:
+                logger.exception(f"Unexpected error in GPU thread: {e}")
+            finally:
+                _task_queue.task_done()
+
+    # ------------------------------------------------------------------
+    # pika SelectConnection callbacks
+    # ------------------------------------------------------------------
+
+    def _on_connection_open(self, connection) -> None:
+        logger.info("RabbitMQ connection opened")
+        self._connection = connection
+        connection.channel(on_open_callback=self._on_channel_open)
+
+    def _on_connection_open_error(self, connection, err) -> None:
+        logger.error(f"Connection open error: {err}. Retrying in {self._reconnect_delay}s")
+        connection.ioloop.call_later(self._reconnect_delay, self._reconnect)
+
+    def _on_connection_closed(self, connection, reason) -> None:
+        self._channel = None
+        if not self._stopping:
+            logger.warning(f"Connection closed: {reason}. Reconnecting in {self._reconnect_delay}s")
+            connection.ioloop.call_later(self._reconnect_delay, self._reconnect)
+
+    def _on_channel_open(self, channel) -> None:
+        logger.info("Channel opened")
+        self._channel = channel
+        channel.add_on_close_callback(self._on_channel_closed)
+
+        # Declare task queue as durable
+        channel.queue_declare(
+            queue=TASK_QUEUE,
+            durable=True,
+            callback=self._on_queue_declared,
+        )
+
+        # Declare status exchange
+        channel.exchange_declare(
+            exchange=STATUS_EXCHANGE,
+            exchange_type="topic",
+            durable=True,
+        )
+
+    def _on_channel_closed(self, channel, reason) -> None:
+        logger.warning(f"Channel closed: {reason}")
+
+    def _on_queue_declared(self, frame) -> None:
+        logger.info(f"Queue '{TASK_QUEUE}' declared. Starting consumer.")
+        self._channel.basic_qos(prefetch_count=1)
+        self._channel.basic_consume(
+            queue=TASK_QUEUE,
+            on_message_callback=self._on_message,
+        )
+        logger.info("Consumer started. Waiting for tasks...")
+
+    def _on_message(self, channel, method, properties, body) -> None:
+        """
+        Called by pika IO loop when a message arrives.
+        ACKs immediately, then enqueues for GPU thread.
+        NEVER does GPU work in this callback -- that would block the IO loop
+        and cause RabbitMQ heartbeat failures.
+        """
+        try:
+            task = json.loads(body)
+            logger.info(
+                f"Received task: task_id={task.get('task_id')} "
+                f"media_id={task.get('media_id')} type={task.get('file_type')}"
+            )
+        except json.JSONDecodeError as e:
+            logger.error(f"Invalid JSON in message: {e}")
+            channel.basic_ack(delivery_tag=method.delivery_tag)
+            return
+
+        # ACK immediately -- broker won't redeliver even if processing takes minutes
+        channel.basic_ack(delivery_tag=method.delivery_tag)
+
+        # Enqueue for GPU thread (blocks if queue is full until GPU thread drains it)
+        try:
+            _task_queue.put(task, timeout=300)
+        except queue.Full:
+            logger.error(f"Task queue full after 300s wait, dropping task_id={task.get('task_id')}")
+
+    # ------------------------------------------------------------------
+    # Connection management
+    # ------------------------------------------------------------------
+
+    def _reconnect(self) -> None:
+        """Reconnect by creating a new SelectConnection."""
+        logger.info("Attempting RabbitMQ reconnect...")
+        self._connect()
+
+    def _connect(self) -> None:
+        """Create a new pika SelectConnection."""
+        params = pika.URLParameters(os.environ["RABBITMQ_URL"])
+        params.heartbeat = 60
+        params.blocked_connection_timeout = 300
+
+        self._connection = pika.SelectConnection(
+            parameters=params,
+            on_open_callback=self._on_connection_open,
+            on_open_error_callback=self._on_connection_open_error,
+            on_close_callback=self._on_connection_closed,
+        )
+
+    def run(self) -> None:
+        """
+        Start the worker:
+         1. Start GPU worker thread
+         2. Connect to RabbitMQ
+         3. Run pika IO loop (blocks until stop() called)
+        """
+        # Start GPU thread
+        gpu_thread = threading.Thread(
+            target=self._gpu_worker_thread,
+            daemon=True,
+            name="gpu-worker",
+        )
+        gpu_thread.start()
+        logger.info("GPU worker thread launched")
+
+        # Connect and run IO loop
+        self._connect()
+        try:
+            self._connection.ioloop.start()
+        except KeyboardInterrupt:
+            logger.info("KeyboardInterrupt received, stopping...")
+            self.stop()
+
+    def stop(self) -> None:
+        """Graceful shutdown."""
+        self._stopping = True
+        if self._connection and not self._connection.is_closed:
+            self._connection.close()

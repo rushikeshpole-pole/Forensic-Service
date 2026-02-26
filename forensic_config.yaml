@@ -1,0 +1,49 @@
+# Forensic Gallery Backend Configuration
+# Host environment — all URLs point to localhost (Docker services exposed on host)
+
+FLYTBASE_API:
+  # Docker internal name:  http://api-object-storage
+  # Host (dev/local):      http://localhost:5001
+  # On-prem:               https://backend.flytbase.internal
+  # Cloud staging:         https://api-stag.flytbase.com
+  BASE_URL: 'http://localhost:5001'
+  BATCH_DETAILS_CONCURRENCY: 60
+  BATCH_DETAILS_CACHE_TTL_MS: 1200000    # 20 minutes
+  SRT_CACHE_TTL_MS: 604800000            # 7 days
+
+# SRT extraction settings
+GEOREF:
+  FFMPEG_TIMEOUT_MS: 30000              # 30 seconds
+  FFMPEG_PATH: 'ffmpeg'
+
+# Qdrant vector database
+QDRANT:
+  URL: 'http://localhost:6333'
+  API_KEY: ''
+  COLLECTION_FRAMES: 'frames'
+  COLLECTION_PERSON_REID: 'person_reid'
+  COLLECTION_VEHICLE_REID: 'vehicle_reid'
+  COLLECTION_OBJECT_CLIPS: 'object_clips'
+
+# Inference sidecar (CPU CLIP/ReID, host process)
+INFERENCE_SIDECAR:
+  BASE_URL: 'http://localhost:8001'
+  TIMEOUT_MS: 5000
+  RETRY_ATTEMPTS: 3
+
+# RabbitMQ forensic queues
+RMQ_FORENSIC:
+  URL: 'amqp://guest:guest@localhost:5672/'
+  EXCHANGE: 'forensic'
+  IMAGES_QUEUE: 'forensic.images'
+  VIDEOS_QUEUE: 'forensic.videos'
+  STATUS_QUEUE: 'forensic.status'
+
+# Redis (task state / dedup cache)
+REDIS:
+  URL: 'redis://localhost:6379'
+
+# MongoDB (metadata / task records)
+MONGODB:
+  URL: 'mongodb://root:password@localhost:27017/forensic_gallery?authSource=admin'
+  DB_NAME: 'forensic_gallery'

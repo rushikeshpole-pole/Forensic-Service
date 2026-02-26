@@ -1,0 +1,18 @@
+# Core ML — install PyTorch separately first:
+# pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+# (CPU-only for inference sidecar)
+open-clip-torch>=2.24.0
+# torchreid from source:
+# pip install git+https://github.com/KaiyangZhou/deep-person-reid.git
+
+# API framework
+fastapi>=0.111.0
+uvicorn[standard]>=0.29.0
+
+# Image handling
+numpy>=1.26.0
+Pillow>=10.0.0
+python-multipart>=0.0.6
+
+# Utilities
+python-dotenv>=1.0.0
